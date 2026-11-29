@@ -543,6 +543,7 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
               <div class="col-8"><label class="form-label" for="name">ชื่อ - นามสกุล</label><input class="form-control" id="name" required></div>
               <div class="col-4"><label class="form-label" for="age">อายุ (ปี)</label><input type="number" class="form-control" id="age" required></div>
             </div>
+            <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="hideName"><label class="form-check-label small" for="hideName"><i data-ic="lock"></i> ไม่แสดงชื่อที่ป้ายหน้าห้อง <span class="text-secondary">(ผู้ป่วยขอความเป็นส่วนตัว)</span></label></div>
             <div><label class="form-label" for="rights">สิทธิ์ผู้ป่วย</label><input class="form-control" id="rights" list="rightsList" placeholder="เช่น บัตรทอง / ประกันสังคม" autocomplete="off"><datalist id="rightsList"><option value="ชำระเงินเอง"><option value="บัตรทอง (UC)"><option value="ประกันสังคม"><option value="ข้าราชการ"><option value="ประกันสุขภาพ"><option value="ต่างด้าว"></datalist></div></div>
           <div class="sec"><h6><i data-ic="building"></i> ข้อมูลการเข้าพัก</h6>
             <label class="form-label" for="date">วันที่เข้าพัก</label><input type="date" class="form-control mb-3" id="date" required onchange="roomOpts()">
@@ -683,7 +684,7 @@ const maxBeds = r => r === '210' || r === '214' ? 9 : r === '213' ? 4 : 8;
 
 // ---------- Apps Script (Promise + timeout; อ่านซ้ำได้ ส่วนเขียนไม่ซ้ำ) ----------
 // ---------- API ของ Apps Script (หน้าเว็บนี้โฮสต์บน GitHub Pages) ----------
-const API_URL = 'https://script.google.com/macros/s/AKfycbye-Htxn_FNsWcEFWTbza40iKSZMGBYbWWRPFIZEM6LkpmGBSNeZSnnHnCqtrlMaanRnw/exec';   // ← ใส่ URL ของ Web app ที่ deploy แล้ว
+const API_URL = 'https://script.google.com/macros/s/AKfycbye-Htxn_FNsWcEFWTbza40iKSZMGBYbWWRPFIZEM6LkpmGBSNeZSnnHnCqtrlMaanRnw/exec';   // Web app ของ รพ. (ใส่ไว้แล้ว อัปโหลดทับได้เลย · เปลี่ยนเฉพาะเมื่อทำ New deployment)
 let TOKEN = sessionStorage.getItem('rk_token') || '';
 async function api(action, body = {}) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
@@ -1304,7 +1305,7 @@ function reviewBooking(f, doSave) {
   const sec = (i, title, rows) => `<div class="rv-sec"><div class="rv-h">${ic(i)} ${title}</div><table class="rv-tbl">${rows}</table></div>`;
   const items = ITEMS.map((it, i) => $('c' + i).checked ? [it[0], +$('a' + i).value || 0] : null).filter(Boolean);
   const qrAmt = pp.m === 'โอน' ? +f.amount || 0 : pp.m === SPLIT ? pp.t : 0;
-  let html = sec('user', 'ข้อมูลผู้ป่วย', row('HN', esc(f.hn) || '-') + row('ชื่อ-นามสกุล', esc(f.patient)) + row('อายุ', `${esc(f.age)} ปี`) + row('สิทธิ์', esc(f.rights) || '-'))
+  let html = sec('user', 'ข้อมูลผู้ป่วย', row('HN', esc(f.hn) || '-') + row('ชื่อ-นามสกุล', esc(f.patient) + (f.hideName ? ` <span class="badge text-bg-dark">${ic('lock')} ไม่แสดงชื่อหน้าห้อง</span>` : '')) + row('อายุ', `${esc(f.age)} ปี`) + row('สิทธิ์', esc(f.rights) || '-'))
     + sec('building', 'ข้อมูลการจอง', row('วันที่เข้าพัก', fd(f.date)) + row('ห้อง / เตียง', esc(f.room) + bed) + row('แพทย์เจ้าของไข้', esc(f.surgeon) || '-') + row('ผู้รับจอง', esc(f.agent) || '-') + (f.diet ? row('อาหาร', esc(f.diet === '-' ? 'อาหารพิเศษ' : f.diet)) : ''));
   if (!rec) html += sec('card', 'ข้อมูลการชำระเงิน', row('รูปแบบการชำระ', esc(pp.m)) + (f.cashier ? row('ผู้รับชำระเงิน', esc(f.cashier)) : '')
       + (items.length ? items.map(([n, v]) => row(esc(n), `${money(v)} บาท`)).join('') : row('รายการเรียกเก็บ', '-'))
@@ -1349,7 +1350,7 @@ async function submitForm(e) {
   }
   const f = {id: editing || 'b' + Date.now(), room, bed: $('bed').value, date: $('date').value, hn: $('hn').value.trim(), patient: $('name').value.trim(),
     age: $('age').value, rights: $('rights').value.trim(), surgeon: $('doc').value, agent: $('agent').value, cashier: role === 'records' ? '' : $('cashier').value, payment: mkPay($('pay').value, tr, cs), amount: total(),
-    items: ITEMS.map((_, i) => $('c' + i).checked ? `${i}=${+$('a' + i).value || 0}` : '').filter(Boolean).join(';'), diet: foodVal()};
+    items: ITEMS.map((_, i) => $('c' + i).checked ? `${i}=${+$('a' + i).value || 0}` : '').filter(Boolean).join(';'), diet: foodVal(), hideName: $('hideName').checked};
   if (role === 'records') { const o = editing ? DATA.find(b => b.id === editing) : null; Object.assign(f, {room: o ? o.room : WAIT, bed: o ? o.bed : '-', agent: REC_AGENT, payment: o ? o.payment : '-', amount: o ? (+o.amount || 0) : 0, items: o ? (o.items || '') : ''}); }
   const wasEdit = !!editing; let saved = false;
   const doSave = async () => { await gas('saveBooking', f); const i = DATA.findIndex(b => b.id === f.id); if (i < 0) DATA.push(f); else DATA[i] = f; };
@@ -1363,7 +1364,7 @@ function editBooking(id) {
   formOpen();
   if (ASSIGN || EDITF) asgClear();
   editing = id; baseAmt = +b.amount || 0; if ($('rateHint')) $('rateHint').hidden = true;
-  $('hn').value = b.hn || ''; $('name').value = b.patient; $('age').value = b.age || ''; $('rights').value = b.rights || ''; $('date').value = b.date; foodSet(b.diet);
+  $('hn').value = b.hn || ''; $('name').value = b.patient; $('age').value = b.age || ''; $('rights').value = b.rights || ''; $('date').value = b.date; foodSet(b.diet); $('hideName').checked = !!b.hideName;
   typeChange(); $('room').value = b.room; bedOpts(); $('bed').value = b.bed || SOLO;
   $('doc').value = b.surgeon || '-'; $('agent').value = role === 'records' ? REC_AGENT : (b.agent || AGENTS[0]); $('pay').value = parsePay(b).m; $('cashier').value = b.cashier || '';
   const saved = {}; String(b.items || '').split(';').forEach(t => { const [k, v] = t.split('='); if (v !== undefined && ITEMS[+k]) saved[+k] = +v; });   // คืนค่ารายการที่ติ๊กไว้
@@ -1719,7 +1720,7 @@ const REPORTS = {
       role === 'ward' ? '' : `<button class="btn btn-sm btn-outline-dark no-print" onclick="printRefund('${esc(b.id)}')">${ic('print')} ใบรับคืนเงิน</button>`]),
     foot: d => `<tr><td colspan="10" class="text-end border-0 fs-6">รวมยอดคืนเงิน: <b class="text-danger">${money(cxList(d).reduce((t, b) => t + (+b.amount || 0), 0))}</b></td></tr>`},
   label: {t:'พิมพ์ป้ายหน้าห้อง', h:['<input type="checkbox" class="form-check-input" id="lblAll" onchange="lblSelAll(this.checked)" title="เลือกทั้งหมด" aria-label="เลือกทั้งหมด">','ห้อง','เตียง','HN / ชื่อ-นามสกุล (อายุ)','สิทธิ์','แพทย์เจ้าของไข้','พิมพ์ป้าย'],
-    rows: d => active().filter(b => b.date === d).sort(byRoom).map(b => [`<input type="checkbox" class="form-check-input lbl-ck" value="${esc(b.id)}" onchange="lblSync()" aria-label="เลือก ${esc(b.patient)}">`, `<b class="fs-5 text-primary">${esc(b.room)}</b>`, bedTxt(b), hnName(b), esc(b.rights) || '-', esc(b.surgeon) || '-', `<div class="d-flex flex-nowrap gap-1 no-print lbl-btns"><button class="btn btn-sm btn-outline-dark" onclick="printLabel('${esc(b.id)}')" title="พิมพ์ป้ายหน้าห้อง A5">${ic('sign')} ป้ายห้อง A5</button><button class="btn btn-sm btn-primary" onclick="printChest('${esc(b.id)}')" title="พิมพ์ใบติดหน้าอก 8×5 ซม.">${ic('badge')} หน้าอก 8×5</button></div>`])},
+    rows: d => active().filter(b => b.date === d).sort(byRoom).map(b => [`<input type="checkbox" class="form-check-input lbl-ck" value="${esc(b.id)}" onchange="lblSync()" aria-label="เลือก ${esc(b.patient)}">`, `<b class="fs-5 text-primary">${esc(b.room)}</b>`, bedTxt(b), hnName(b) + (b.hideName ? `<br><span class="badge text-bg-dark" title="ป้ายหน้าห้องไม่แสดงชื่อและ HN">${ic('lock')} ไม่แสดงชื่อหน้าห้อง</span>` : ''), esc(b.rights) || '-', esc(b.surgeon) || '-', `<div class="d-flex flex-nowrap gap-1 no-print lbl-btns"><button class="btn btn-sm btn-outline-dark" onclick="printLabel('${esc(b.id)}')" title="พิมพ์ป้ายหน้าห้อง A5">${ic('sign')} ป้ายห้อง A5</button><button class="btn btn-sm btn-primary" onclick="printChest('${esc(b.id)}')" title="พิมพ์ใบติดหน้าอก 8×5 ซม.">${ic('badge')} หน้าอก 8×5</button></div>`])},
   food: {get t() { const g = foodGrp(); return 'รายงานจ่ายอาหารผู้ป่วยประจำวัน' + (g === 'all' ? '' : ' · ' + FOOD_GRP[g][0]); }, get sign() { return ['ผู้จัดทำรายงาน', FOOD_GRP[foodGrp()][1]]; },
     get h() { const d = $('rDate').value, d1 = d ? fd(d) : '', d2 = d ? fd(nextDay(d)) : '';   // มื้อแรก = กลางวันวันที่เข้าพัก · มื้อสุดท้าย = เช้าวันรุ่งขึ้นก่อน D/C
       return ['ลำดับ','ชั้น','ห้อง','เตียง','HN / ชื่อ-นามสกุล (อายุ)', `① กลางวัน<small class="mh">${d1}</small>`, `② เย็น<small class="mh">${d1}</small>`, `③ เช้า<small class="mh">${d2} ก่อน D/C</small>`, 'อาหารพิเศษ · หมายเหตุ']; },
@@ -2751,49 +2752,57 @@ const WARNS = [['fall', 'เสี่ยงพลัดตก', '#d93025'], ['no
 const WARN_DARK = {'#d93025': '#a1170f', '#1e6fd9': '#0b44a8', '#2e8b57': '#1b5e37', '#e08a00': '#7a4a00'};   // สีเข้มสำหรับเครื่องพิมพ์ความร้อน (สีอ่อนจะพิมพ์ไม่ติด)
 const warnSvg = (k, size) => `<svg viewBox="0 0 24 24" style="width:${size};height:${size};display:block" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${WIC[k] || ''}</svg>`;
 // ใบติดหน้าห้อง A5 แนวนอน (ขนาดจริง 100%) — แผ่นข้อมูลแบ่งช่องสี + สัญลักษณ์เตือน
+// ป้ายหน้าห้อง (คุ้มครองข้อมูลผู้ป่วย): ชื่อย่อ + HN 4 ตัวท้าย + อาหาร · ไม่แสดงอายุ/สิทธิ์/QR/รหัส ว. แพทย์ · ติ๊ก "ไม่แสดงชื่อ" = ไม่แสดงทั้งชื่อและ HN
+// ใบติดหน้าอกยังแสดงชื่อเต็ม + HN (ใช้ยืนยันตัวผู้ป่วย)
+const NM_PRE = ['นางสาว', 'น.ส.', 'นาง', 'นาย', 'เด็กชาย', 'เด็กหญิง', 'ด.ช.', 'ด.ญ.', 'Mrs.', 'Mr.', 'Ms.', 'Miss'];
+function maskName(p) {
+  let s = String(p || '').trim().replace(/\s+/g, ' '), pre = '';
+  const k = NM_PRE.find(x => s.startsWith(x)); if (k) { pre = k; s = s.slice(k.length).trim(); }
+  const t = s.split(' ').filter(Boolean);
+  while (t.length > 2 && /\.$/.test(t[0])) pre += (pre ? ' ' : '') + t.shift();   // ยศ/คำนำหน้าย่อ เช่น พ.ต.อ.
+  const first = t.shift() || '', last = t.join(' ');
+  const ini = last ? (/^[เแโใไ]/.test(last) ? last.slice(0, 2) : last[0]) + '.' : '';   // สระหน้า = เอาพยัญชนะถัดไปด้วย
+  return (pre + (pre && first && /[.A-Za-z]$/.test(pre) ? ' ' : '') + first + (ini ? ' ' + ini : '')).trim() || '-';
+}
+const docPub = s => String(s || '').replace(/\s*ว\.?\s*\d+\s*$/, '').trim();   // เอกสารที่ผู้ป่วยถือ: ตัดเลขใบประกอบวิชาชีพ (ว.xxxxx) ออก
+const maskHN = h => { h = String(h || '').trim(); return !h ? '-' : '•••' + h.slice(h.length > 4 ? -4 : -2); };
 function doorHtml(b) {
-  const tile = (k, v) => `<div style="background:#fff;color:#0f1b33;border:.4mm solid #c9d3e3;border-radius:3mm;padding:2mm 4mm;min-width:0"><div style="font-size:12pt;color:#5f6368">${k}</div><div style="font-size:21pt;font-weight:700;line-height:1.15;overflow-wrap:anywhere">${v}</div></div>`;
+  const tile = (k, v, fz = '21pt') => `<div style="flex:1;background:#fff;color:#0f1b33;border:.4mm solid #c9d3e3;border-radius:3mm;padding:2mm 4mm;min-width:0;display:flex;flex-direction:column;justify-content:center"><div style="font-size:12pt;color:#5f6368">${k}</div><div style="font-size:${fz};font-weight:700;line-height:1.15;overflow-wrap:anywhere">${v}</div></div>`;
+  const dt = String(b.diet || '').trim(), dv = !dt ? 'อาหารปกติ' : dt === '-' ? 'อาหารพิเศษ' : dt, dfz = dv.length > 28 ? '14pt' : dv.length > 16 ? '17pt' : '21pt';   // อาหาร (แทนวันที่เข้าพัก) · มีอาหารพิเศษ = กรอบสีส้มเด่น
+  const foodT = `<div style="flex:1;background:${dt ? '#FFF4E5' : '#fff'};color:#0f1b33;border:${dt ? '.7mm solid #E08A00' : '.4mm solid #c9d3e3'};border-radius:3mm;padding:2mm 4mm;min-width:0;display:flex;flex-direction:column;justify-content:center"><div style="display:flex;align-items:center;gap:1.5mm;font-size:12pt;color:${dt ? '#8a4b00' : '#5f6368'};font-weight:${dt ? 700 : 400}"><svg viewBox="0 0 24 24" style="width:5mm;height:5mm" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC.food}</svg>อาหาร</div><div style="font-size:${dfz};font-weight:700;line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:${dt ? '#7a3500' : 'inherit'}">${esc(dv)}</div></div>`;
   const warns = WARNS.map(([k, t, c]) => `<div style="background:${c};border-radius:2.5mm;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;padding:1.2mm .8mm;min-width:0">${warnSvg(k, '14mm')}<div style="font-size:9pt;font-weight:700;line-height:1.05;text-align:center">${t}</div></div>`).join('');
+  const who = b.hideName
+    ? `<div style="display:flex;align-items:center;gap:3mm;font-size:27pt;font-weight:800;line-height:1.15"><svg viewBox="0 0 24 24" style="width:11mm;height:11mm;flex:none" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${IC.lock}</svg>ไม่แสดงชื่อผู้ป่วย</div><div style="font-size:13pt;font-weight:600;color:#43474e">ผู้ป่วยขอความเป็นส่วนตัว · สอบถามที่เคาน์เตอร์พยาบาล</div>`
+    : `<div style="font-size:36pt;font-weight:800;line-height:1.15;overflow-wrap:anywhere">${esc(maskName(b.patient))}</div><div style="font-size:14pt;font-weight:600;color:#43474e;letter-spacing:.5pt">HN ${esc(maskHN(b.hn))}</div>`;
   return `<div style="width:194mm;height:130mm;box-sizing:border-box;display:flex;flex-direction:column;font-family:Sarabun,sans-serif;color:#0f1b33;background:#fff;overflow:hidden">
     <div style="display:flex;height:26mm;flex:none;border-bottom:.4mm solid #d0d5dd">
       <div style="width:28mm;display:flex;align-items:center;justify-content:center"><img src="${LOGO}" style="width:21mm;height:21mm;border-radius:3mm;object-fit:cover"></div>
       <div style="flex:1;display:flex;align-items:center;padding:0 4mm 0 1mm;font-size:42pt;font-weight:800;letter-spacing:.5pt;white-space:nowrap;overflow:hidden">ห้อง ${esc(roomName(b.room))}</div>
       ${hasBed(b) ? `<div style="width:42mm;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f5c04a;font-weight:800;text-align:center"><div style="font-size:12pt;font-weight:600">เตียง</div><div style="font-size:25pt;line-height:1.05">${esc(b.bed.replace('เตียง ', ''))}</div></div>` : ''}
     </div>
-    <div style="padding:3mm 6mm 1.5mm;flex:none"><div style="font-size:31pt;font-weight:800;line-height:1.15;overflow-wrap:anywhere">${esc(b.patient) || '-'}</div><div style="font-size:14pt;font-weight:600;color:#43474e">HN ${esc(b.hn) || '-'}</div></div>
-    <div style="display:grid;grid-template-columns:1fr 1.6fr 1.4fr;gap:3mm;padding:0 6mm 3mm;flex:none">${tile('อายุ', `${esc(b.age) || '-'} ปี`)}${tile('สิทธิ์', esc(b.rights) || '-')}${tile('วันที่เข้าพัก', thDate(b.date))}</div>
-    <div style="flex:1;display:flex;gap:5mm;padding:3mm 6mm;min-height:0">
-      <div style="flex:1;min-width:0;display:flex;flex-direction:column">
-        <div style="font-size:12pt;color:#43474e;border-bottom:.4mm solid #43474e;padding-bottom:.8mm;margin-bottom:1.5mm">แพทย์เจ้าของไข้</div>
-        <div style="font-size:19pt;font-weight:700;color:#000;line-height:1.2;overflow-wrap:anywhere">${esc(b.surgeon) || '-'}</div>
-        <div style="margin-top:auto;display:flex;align-items:flex-end;gap:2mm;font-size:8pt;font-weight:700">${qrSvg(b.hn, '19mm')}<span>HN</span></div>
-      </div>
+    <div style="padding:4mm 6mm 3mm;flex:none">${who}</div>
+    <div style="flex:1;display:flex;gap:5mm;padding:0 6mm 5mm;min-height:0">
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3mm">${foodT}${tile('แพทย์เจ้าของไข้', esc(docPub(b.surgeon)) || '-', '19pt')}</div>
       <div style="flex:none;width:96mm;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:2mm">${warns}</div>
     </div></div>`;
 }
 function printLabel(id) { const b = DATA.find(x => x.id === id); if (b) printArea(doorHtml(b), 'A5 landscape'); }
-// ใบติดหน้าอกคนไข้ 8×5 ซม. — รูปแบบเดียวกับใบติดหน้าห้อง (ย่อขนาด) ไม่มีสัญลักษณ์เตือน · ขาว-ดำล้วนสำหรับเครื่องพิมพ์ความร้อน
+// ใบติดหน้าอกคนไข้ 8×5 ซม. — ขาว-ดำล้วนสำหรับเครื่องพิมพ์ความร้อน · ชื่อ-นามสกุลเต็ม (ใช้ยืนยันตัว) + HN 4 ตัวท้าย ไม่แสดงอายุ/สิทธิ์
+// QR เก็บ HN เต็มไว้ให้เจ้าหน้าที่สแกนยืนยันตัวผู้ป่วย · ติ๊ก "ไม่แสดงชื่อ" มีผลเฉพาะป้ายหน้าห้อง
 function chestHtml(b) {
-  const nm = String(b.patient || '-'), nfz = nm.length > 30 ? '11.5pt' : nm.length > 22 ? '13.5pt' : '16pt', rn = roomName(b.room);
-  const tile = (k, v, fz = '10pt') => `<div style="border:.3mm solid #000;border-radius:1.3mm;padding:.5mm 1.6mm .7mm;min-width:0"><div style="font-size:5.8pt;font-weight:600;line-height:1.3">${k}</div><div style="font-size:${fz};font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${v}</div></div>`;
-  const rt = String(b.rights || '-');
+  const rn = roomName(b.room), nm = String(b.patient || '-').trim(), nfz = nm.length > 30 ? '11.5pt' : nm.length > 22 ? '13.5pt' : '16pt';
+  const tile = (k, v, st = 'font-size:11.5pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis') => `<div style="padding:0 .4mm .2mm;min-width:0;display:flex;flex-direction:column;justify-content:flex-end"><div style="font-size:5.8pt;font-weight:600;line-height:1.3">${k}</div><div style="font-weight:800;line-height:1.3;${st}">${v}</div></div>`;
+  const who = `<div style="font-size:${nfz};font-weight:800;line-height:1.32;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nm)}</div><div style="font-size:7pt;font-weight:700;line-height:1.25;letter-spacing:.3pt">HN ${esc(maskHN(b.hn))}</div>`;
   return `<div style="width:80mm;height:50mm;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;font-family:Sarabun,sans-serif;color:#000;background:#fff;break-inside:avoid">
     <div style="display:flex;align-items:center;height:11mm;flex:none;border-bottom:.45mm solid #000;padding:0 1.2mm">
       <img src="${LOGO}" style="width:8.6mm;height:8.6mm;border-radius:1.5mm;object-fit:cover;filter:grayscale(1) contrast(1.8);flex:none">
       <div style="flex:1;min-width:0;padding-left:1.8mm;font-size:${rn.length > 9 ? '14pt' : '17pt'};font-weight:800;line-height:1.35;white-space:nowrap;overflow:hidden">ห้อง ${esc(rn)}</div>
       ${hasBed(b) ? `<div style="flex:none;width:15mm;height:8.6mm;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;color:#fff;font-weight:800;line-height:1;border-radius:1.3mm"><div style="font-size:5.5pt;font-weight:600">เตียง</div><div style="font-size:15pt">${esc(b.bed.replace('เตียง ', ''))}</div></div>` : ''}
     </div>
-    <div style="flex:none;padding:.6mm 2.2mm 0">
-      <div style="font-size:${nfz};font-weight:800;line-height:1.32;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nm)}</div>
-      <div style="font-size:6.8pt;font-weight:700;line-height:1.25">HN ${esc(b.hn) || '-'}</div>
-    </div>
-    <div style="flex:none;display:grid;grid-template-columns:1fr 1.45fr 1.55fr;gap:1.2mm;padding:.9mm 2.2mm 0">${tile('อายุ', `${esc(b.age) || '-'} ปี`)}${tile('สิทธิ์', esc(rt), rt.length > 12 ? '8pt' : '10pt')}${tile('วันที่เข้าพัก', thDate(b.date), '9pt')}</div>
-    <div style="flex:1;min-height:0;display:flex;align-items:flex-end;gap:2mm;padding:.8mm 2.2mm 1.2mm">
-      <div style="flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center">
-        <div style="font-size:5.8pt;font-weight:600;border-bottom:.3mm solid #000;padding-bottom:.2mm;margin-bottom:.4mm;line-height:1.3">แพทย์เจ้าของไข้</div>
-        <div style="font-size:8pt;font-weight:800;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere">${esc(b.surgeon) || '-'}</div>
-      </div>
-      <div style="flex:none;display:flex;align-items:flex-end;gap:.6mm">${qrSvg(b.hn, '12.5mm')}<span style="font-size:5.5pt;font-weight:800;line-height:1">HN</span></div>
+    <div style="flex:none;padding:.8mm 2.2mm 0">${who}</div>
+    <div style="flex:1;min-height:0;display:flex;gap:1.6mm;padding:1mm 2.2mm 1.4mm">
+      <div style="flex:1;min-width:0;display:grid;grid-template-rows:auto 1fr;gap:1.2mm">${tile('วันที่เข้าพัก', thDate(b.date), 'font-size:13pt;white-space:nowrap')}${tile('แพทย์เจ้าของไข้', esc(docPub(b.surgeon)) || '-', 'font-size:11.5pt;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere')}</div>
+      <div style="flex:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.3mm">${qrSvg(b.hn, '17mm')}<span style="font-size:5.5pt;font-weight:800;line-height:1">HN</span></div>
     </div>
   </div>`;
 }
@@ -2850,7 +2859,7 @@ function slipHtmlV2(F) {
   const info = `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;border-right:.3mm solid ${LN};border-bottom:.3mm solid ${LN};border-radius:1.5mm;overflow:hidden;margin-bottom:3mm">
       ${cell('ชื่อ-นามสกุลผู้ป่วย', esc(F.name), true)}${cell('HN', esc(F.hn) || '-')}
       ${cell('วันที่เข้าพัก', fd(F.date))}${cell('ห้องพัก / เตียง', esc(dispRoom))}${cell('สิทธิ์การรักษา', esc(F.rights) || '-')}
-      ${cell('วิธีชำระเงินส่วนเกิน', esc(pay) || '-')}${cell('แพทย์เจ้าของไข้', esc(F.doc) || '-', true)}</div>`;
+      ${cell('วิธีชำระเงินส่วนเกิน', esc(pay) || '-')}${cell('แพทย์เจ้าของไข้', esc(docPub(F.doc)) || '-', true)}</div>`;
 
   if (rightsMode) {
     const pol = [['การจองห้องพัก', 'ผู้ป่วยหรือญาติสามารถแจ้งความจำนงจองห้องพักล่วงหน้าได้ที่จุดรับรอง ทั้งนี้ การได้สิทธิ์เข้าพักจะขึ้นอยู่กับจำนวนห้องว่างในวันและเวลาที่ผู้ป่วยเข้ารับการรักษา'],
@@ -2891,7 +2900,7 @@ function refundHtmlV2(b) {
   const info = `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;border-right:.3mm solid ${LN};border-bottom:.3mm solid ${LN};border-radius:1.5mm;overflow:hidden;margin-bottom:3mm">
       ${cell('ชื่อ-นามสกุลผู้ป่วย', esc(b.patient), true)}${cell('HN', esc(b.hn) || '-')}
       ${cell('วันที่เข้าพัก', fd(b.date))}${cell('ห้องพัก / เตียง', esc(realRoom(b) + bed))}${cell('วันที่ยกเลิกผ่าตัด', fd(cxDate(b)))}
-      ${cell('ชำระเดิม', payTxt(b))}${cell('แพทย์เจ้าของไข้', esc(b.surgeon) || '-', true)}</div>`;
+      ${cell('ชำระเดิม', payTxt(b))}${cell('แพทย์เจ้าของไข้', esc(docPub(b.surgeon)) || '-', true)}</div>`;
   return wrap(head('ใบรายการรับคืนเงิน · ยกเลิกผ่าตัด') + info
     + `<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th};width:12%;text-align:center">ลำดับ</th><th style="${th};text-align:left">รายการ</th><th style="${th};width:28%;text-align:right">จำนวนเงิน (บาท)</th></tr></thead>
        <tbody><tr><td style="${td};text-align:center">1</td><td style="${td}">คืนเงินค่าจองห้องพัก / ค่าใช้จ่ายส่วนเกิน (ยกเลิกผ่าตัด)</td><td style="${td};text-align:right;font-weight:700">${money(amt)}</td></tr></tbody></table>`

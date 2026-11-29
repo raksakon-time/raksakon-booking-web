@@ -290,6 +290,7 @@ body.ipd{--pu:#0E7C7B;--pu2:#14A3A0;--pu-d:#0A5F5E;--lav:#EEF8F7;--lav2:#DDF1EF;
  --p:#0E7C7B;--pc:#D5F2EF;--sc:#E3F5F3;--on-sc:#0A5F5E;--g:linear-gradient(135deg,#0E7C7B,#14A3A0)}
 body.ipd #main::before,body.ipd #rep::before{background:linear-gradient(160deg,#0A6B6A 0%,#12908D 55%,#4CC3BE 100%)!important}
 body.ipd .form-fold{background:#0E7C7B!important}
+.bb-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.bbt{border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 18px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:8px}.bbt small{font-weight:500;color:var(--muted)}.bbt.on{background:var(--pu);border-color:var(--pu);color:#fff}.bbt.on small{color:#ffffffcc}.bbt.ipd.on{background:#0E7C7B;border-color:#0E7C7B}
 body{background:var(--lav)!important;color:var(--ink)}
 #main::before,#rep::before{background:linear-gradient(160deg,#5B2ED6 0%,#7C4DFF 55%,#A383FF 100%)!important;height:230px!important;border-radius:0 0 36px 36px!important}
 .appbar{background:transparent!important;box-shadow:none!important}
@@ -527,7 +528,7 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
     <label class="form-label" for="role">แผนก</label>
     <select id="role" class="form-select mb-3">
       <option value="ward">แผนกผู้ป่วยใน (Ward)</option><option value="finance">แผนกการเงิน (Finance)</option><option value="records">แผนกเวชระเบียน</option><option value="admission">แผนกจอง</option><option value="ipd">ผู้ป่วยใน รพ.รักษ์สกล</option>
-    <option value="admin">ผู้ดูแลระบบ (บิลบอร์ดจอลูกค้า)</option></select>
+    <option value="admin">ผู้ดูแลระบบ (บิลบอร์ด)</option></select>
     <label class="form-label" for="pin">รหัสผ่าน (PIN)</label>
     <div class="input-group mb-3"><input type="password" id="pin" class="form-control" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="****" style="border-radius:var(--r) 0 0 var(--r)"><button type="button" class="btn btn-outline-primary d-flex align-items-center" id="pinEye" onclick="togglePin()" aria-label="แสดงรหัสผ่าน" aria-pressed="false" title="แสดง/ซ่อนรหัสผ่าน" style="border-radius:0 var(--r) var(--r) 0;border-width:2px;padding:0 .9rem"></button></div>
     <button class="btn btn-primary w-100" onclick="login()"><i data-ic="login"></i> เข้าสู่ระบบ</button>
@@ -616,16 +617,17 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
 
 <div id="bb" class="screen container-fluid px-4 pb-4">
   <div class="appbar no-print d-flex justify-content-between align-items-center" style="margin:0 -1.5rem 1.2rem">
-    <h5 class="fw-bold mb-0 d-flex align-items-center flex-wrap"><img class="logo appbar-logo" alt="โลโก้ รพ."> จัดการบิลบอร์ดจอลูกค้า <small class="text-secondary fw-normal">ผู้ดูแลระบบ</small></h5>
-    <div class="d-flex gap-2 flex-wrap justify-content-end"><button class="btn btn-sm btn-outline-primary" onclick="cdOpen()" title="เปิดหน้าต่างจอลูกค้าเพื่อดูผลจริง"><i data-ic="screen"></i> ดูตัวอย่างจอลูกค้า</button>
+    <h5 class="fw-bold mb-0 d-flex align-items-center flex-wrap"><img class="logo appbar-logo" alt="โลโก้ รพ."> จัดการบิลบอร์ด <small class="text-secondary fw-normal">ผู้ดูแลระบบ</small></h5>
+    <div class="d-flex gap-2 flex-wrap justify-content-end"><button class="btn btn-sm btn-outline-primary" onclick="bbPreview()" title="เปิดหน้าต่างจอเพื่อดูผลจริง"><i data-ic="screen"></i> ดูตัวอย่างจอลูกค้า</button>
     <button class="btn btn-sm btn-outline-danger" onclick="logout()"><i data-ic="logout"></i> ออกจากระบบ</button></div>
   </div>
+  <div class="bb-tabs" role="tablist" aria-label="เลือกบอร์ด"><button type="button" role="tab" class="bbt on" data-s="sp" aria-selected="true" onclick="bbSite('sp')"><i data-ic="screen"></i> ตาศุภมิตร <small>จอลูกค้า · จอพยาบาล</small></button><button type="button" role="tab" class="bbt ipd" data-s="ipd" aria-selected="false" onclick="bbSite('ipd')"><i data-ic="nurse"></i> ผู้ป่วยในรักษ์สกล <small>จอพยาบาล</small></button></div>
   <div class="d-flex gap-2 flex-wrap align-items-center mb-3">
-    <button class="btn btn-primary" onclick="bbEdit(null,'room')"><i data-ic="bed"></i> เพิ่มห้องพัก</button>
+    <button class="btn btn-primary" id="bbAddRoom" onclick="bbEdit(null,'room')"><i data-ic="bed"></i> เพิ่มห้องพัก</button>
     <button class="btn btn-outline-primary" onclick="bbEdit(null,'poster')"><i data-ic="screen"></i> เพิ่มโปสเตอร์ / โฆษณา</button>
     <span id="bbSum" class="ms-auto text-secondary small"></span>
   </div>
-  <div class="bb-help small text-secondary mb-3">ภาพวนบนจอลูกค้าตามลำดับด้านล่าง (กด ▲▼ เพื่อสลับ) · จอลูกค้าอัปเดตเองภายใน 5 นาที · ห้องพักที่ "ผูก" กับประเภทห้อง จะแสดงเป็นรูปห้องที่ท่านจองตอนชำระเงิน</div>
+  <div class="bb-help small text-secondary mb-3" id="bbHelp">ภาพวนบนจอลูกค้าตามลำดับด้านล่าง (กด ▲▼ เพื่อสลับ) · จอลูกค้าอัปเดตเองภายใน 5 นาที · ห้องพักที่ "ผูก" กับประเภทห้อง จะแสดงเป็นรูปห้องที่ท่านจองตอนชำระเงิน</div>
   <div id="bbList"></div>
 </div>
 
@@ -686,6 +688,7 @@ const PAPERS = [['auto','ตามเครื่องพิมพ์'],['A4 po
 
 let SITE = 'sp', OTHER = [];   // แผงที่เข้าสู่ระบบ (sp = รักษ์สกล-ศุภมิตร, ipd = ผู้ป่วยใน รพ.รักษ์สกล) · OTHER = ห้อง/เตียงที่อีกแผงใช้อยู่ (ไม่มีชื่อ)
 const siteOf = b => b && b.site === 'ipd' ? 'ipd' : 'sp', IPD_AGENT = 'ผู้ป่วยใน รพ.รักษ์สกล';
+const HOSP = () => SITE === 'ipd' ? 'โรงพยาบาลรักษ์สกล' : 'โรงพยาบาลรักษ์สกล-ศุภมิตร';   // ชื่อบนเอกสาร/รายงาน (ผู้ป่วยใน = ไม่มีคำว่าศุภมิตร)
 let ASSIGN = null, EDITF = null, DATA = [], LOCKED = [], editing = null, baseAmt = 0, role = '', busy = 0, paper = 'auto', cur = 'main', floorTab = 0;
 const isWait = b => b.room === WAIT, isRsv = b => b.room === RSV, isDC = b => (b.room || '').startsWith('D/C|'), isCX = b => (b.room || '').startsWith('CX|'), isOut = b => isDC(b) || isCX(b);
 const cxDate = b => isCX(b) ? b.room.split('|')[1] : '';
@@ -750,7 +753,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 function setPage(v, rep = true) {
   const m = v === 'auto' ? '10mm' : v.includes('mm') ? '0' : '8mm';
-  $('pg').textContent = rep && !v.includes('mm') ? `@page{size:${v};margin:12mm 10mm 14mm}@page{@bottom-left{content:"โรงพยาบาลรักษ์สกล-ศุภมิตร · ระบบจองห้องพัก";font:7.5pt Sarabun,sans-serif;color:#77708f}@bottom-right{content:"หน้า " counter(page) " / " counter(pages);font:7.5pt Sarabun,sans-serif;color:#77708f}}` : `@page{size:${v};margin:${m}}`;
+  $('pg').textContent = rep && !v.includes('mm') ? `@page{size:${v};margin:12mm 10mm 14mm}@page{@bottom-left{content:"${HOSP()} · ระบบจองห้องพัก";font:7.5pt Sarabun,sans-serif;color:#77708f}@bottom-right{content:"หน้า " counter(page) " / " counter(pages);font:7.5pt Sarabun,sans-serif;color:#77708f}}` : `@page{size:${v};margin:${m}}`;
 }
 window.onafterprint = () => { document.body.classList.remove('pa'); setPage(paper); };
 
@@ -1052,7 +1055,7 @@ const bbSlide = b => b.kind === 'poster' ? {poster: true, img: 'bb:' + b.images[
   : {no: b.no || '', name: b.title, bld: b.bld, en: b.en, price: b.price, priceNote: b.priceNote, img: 'bb:' + b.images[0], th: b.images.slice(1).map(x => 'bb:' + x), am: b.am || [], sec: b.sec, roomType: b.roomType};
 async function cdLoadList() {   // โหลดรายการ + รูปที่ต้องใช้ · คืนค่า true ถ้ามีการเปลี่ยนแปลง
   let L; try { L = await gasRead('getBillboard'); } catch (e) { console.warn(e); return false; }
-  L = Array.isArray(L) ? L : [];
+  L = (Array.isArray(L) ? L : []).filter(b => siteOf(b) === 'sp');   // จอลูกค้า = เฉพาะบอร์ดตาศุภมิตร
   const changed = JSON.stringify(L) !== JSON.stringify(CD_LIST); CD_LIST = L;
   const need = CD_LIST.filter(b => bbShowing(b) || (b.kind === 'room' && b.roomType)).flatMap(b => b.images || []);
   await Promise.all(need.map(bbImg));
@@ -1158,6 +1161,17 @@ const BB_AM = [['wifi', 'Wi-Fi ฟรี'], ['tv', 'Internet TV'], ['fridge', '�
   ['snow', 'ห้องแอร์'], ['bed', 'เตียงไฟฟ้า'], ['food', 'อาหาร 3 มื้อ'], ['gift', 'ชุดของใช้'], ['nosmoke', 'ปลอดบุหรี่'], ['heart', 'ดูแลด้วยใจ']];
 const BB_TYPES = [['', 'ไม่ผูก (โฆษณาอย่างเดียว)'], ['vip', 'ห้อง VIP (VIP 1201, 1209, 301, 309)'], ['sp', 'ห้องพักเดี่ยวพิเศษ (12xx, 30x)'], ['std', 'ชั้น 2B เหมาห้อง'], ['ward', 'ชั้น 2B จองรายเตียง (ห้องรวม)']];
 const bbThaiDate = d => d ? fd(d) : '';
+// แยกบอร์ด: ตาศุภมิตร (จอลูกค้า + จอพยาบาลแผนก Ward) กับ ผู้ป่วยในรักษ์สกล (จอพยาบาล) ไม่ปนกัน
+let BB_SITE = 'sp', BB_HELP = '';
+const bbView = () => BB.filter(b => siteOf(b) === BB_SITE);
+function bbSite(s) {
+  BB_SITE = s; document.querySelectorAll('.bbt').forEach(b => { const on = b.dataset.s === s; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  BB_HELP = BB_HELP || $('bbHelp').innerHTML; $('bbAddRoom').style.display = s === 'ipd' ? 'none' : '';
+  $('bbHelp').innerHTML = s === 'ipd' ? 'โปสเตอร์วนฝั่งซ้ายของจอพยาบาล ผู้ป่วยในรักษ์สกล ตามลำดับด้านล่าง (กด ▲▼ เพื่อสลับ) · ภาพแนวตั้งพอดีที่สุด · จอพยาบาลอัปเดตเองภายใน 5 นาที · ไม่ขึ้นบนจอของตาศุภมิตร' : BB_HELP;
+  const pb = document.querySelector('[onclick="bbPreview()"]'); if (pb) pb.innerHTML = s === 'ipd' ? `${ic('nurse')} ดูตัวอย่างจอพยาบาล` : `${ic('screen')} ดูตัวอย่างจอลูกค้า`;
+  bbRender();
+}
+function bbPreview() { if (BB_SITE === 'ipd') { SITE = 'ipd'; ndOpen(); } else cdOpen(); }
 const bbErr = e => { const m = (e && e.message) || String(e); return /auth\/drive|DriveApp/.test(m) ? 'ระบบยังไม่ได้รับสิทธิ์ Google Drive · เจ้าของโปรเจกต์ Apps Script ต้องเลือกฟังก์ชัน setupDrive แล้วกด Run และกดอนุญาตสิทธิ์ 1 ครั้ง' : m; };
 function bbStatus(b) {
   const t = bbToday();
@@ -1177,20 +1191,21 @@ async function bbLoad() {
   catch (e) { $('bbList').innerHTML = ''; msg('error', 'โหลดบิลบอร์ดไม่สำเร็จ', e.message || String(e)); }
 }
 function bbRender() {
-  const L = $('bbList'), live = BB.filter(b => bbShowing(b)).length;
-  $('bbSum').textContent = BB.length ? `ทั้งหมด ${BB.length} รายการ · กำลังแสดงบนจอ ${live} รายการ` : '';
-  if (!BB.length) {
+  const L = $('bbList'), V = bbView(), live = V.filter(b => bbShowing(b)).length;
+  $('bbSum').textContent = V.length ? `ทั้งหมด ${V.length} รายการ · กำลังแสดงบนจอ ${live} รายการ` : '';
+  if (!V.length) {
+    if (BB_SITE === 'ipd') { L.innerHTML = `<div class="bb-empty"><div class="fs-5 fw-semibold mb-1">ยังไม่มีโปสเตอร์สำหรับจอพยาบาล ผู้ป่วยในรักษ์สกล</div><div class="text-secondary mb-3">ระหว่างนี้จอพยาบาลแสดงสไลด์คำแนะนำในตัว (เวลาเยี่ยม · ล้างมือ · ป้องกันพลัดตก · กดกริ่ง)</div><button class="btn btn-primary" onclick="bbEdit(null,'poster')">${ic('upload')} เพิ่มโปสเตอร์</button></div>`; return; }
     L.innerHTML = `<div class="bb-empty"><div class="fs-5 fw-semibold mb-1">ยังไม่มีบิลบอร์ด</div><div class="text-secondary mb-3">ตอนนี้จอลูกค้าใช้รูปห้องพักชุดเดิม (ไฟล์ RoomPhotos) · นำเข้ามาแก้ไขต่อได้ หรือเพิ่มใหม่ทั้งหมด</div>
       <button class="btn btn-primary" onclick="bbImport()">${ic('download')} นำเข้าห้องพักชุดเดิม 4 ห้อง</button></div>`;
     return;
   }
-  L.innerHTML = BB.map((b, i) => {
+  L.innerHTML = V.map((b, vi) => { const i = BB.indexOf(b);
     const [st, stTxt] = bbStatus(b), room = b.kind === 'room';
     const meta = [room ? (b.price ? `${esc(b.price)} บาท/คืน` : 'ไม่ต้องชำระส่วนเกิน') : '', `แสดง ${b.sec} วินาที`,
       b.start || b.end ? `${bbThaiDate(b.start) || 'ตอนนี้'} – ${bbThaiDate(b.end) || 'ไม่กำหนด'}` : 'แสดงทุกวัน',
       room && b.roomType ? `ผูกกับ: ${esc((BB_TYPES.find(x => x[0] === b.roomType) || ['', ''])[1].replace(/ \(.*/, ''))}` : ''].filter(Boolean).join(' · ');
     return `<div class="bb-item${st === 'on' ? '' : ' dim'}">
-      <div class="bb-ord"><button class="btn btn-sm btn-light" onclick="bbMove(${i},-1)" ${i ? '' : 'disabled'} aria-label="เลื่อนขึ้น">▲</button><b>${i + 1}</b><button class="btn btn-sm btn-light" onclick="bbMove(${i},1)" ${i < BB.length - 1 ? '' : 'disabled'} aria-label="เลื่อนลง">▼</button></div>
+      <div class="bb-ord"><button class="btn btn-sm btn-light" onclick="bbMove(${i},-1)" ${vi ? '' : 'disabled'} aria-label="เลื่อนขึ้น">▲</button><b>${vi + 1}</b><button class="btn btn-sm btn-light" onclick="bbMove(${i},1)" ${vi < V.length - 1 ? '' : 'disabled'} aria-label="เลื่อนลง">▼</button></div>
       <div class="bb-thumb${room ? '' : ' poster'}">${b.images && b.images[0] ? `<img data-fid="${esc(b.images[0])}" alt="">` : `<span>ไม่มีภาพ</span>`}</div>
       <div class="bb-info"><div class="d-flex align-items-center gap-2 flex-wrap"><span class="bb-kind ${b.kind}">${room ? 'ห้องพัก' : 'โปสเตอร์ / โฆษณา'}</span><b class="fs-6">${room && b.no ? esc(b.no) + ' · ' : ''}${esc(b.title) || '(ไม่มีชื่อ)'}</b><span class="bb-st ${st}">${stTxt}</span></div>
         <small class="text-secondary d-block mt-1">${meta}</small>${room ? `<small class="text-secondary d-block">${(b.images || []).length} ภาพ · ${(b.am || []).map(a => esc(a[1])).join(', ')}</small>` : ''}</div>
@@ -1206,7 +1221,8 @@ async function bbCall(fn, ...a) {   // เรียกฟังก์ชัน�
   finally { busy--; }
 }
 async function bbMove(i, d) {
-  const ids = BB.map(b => b.id), j = i + d; if (j < 0 || j >= ids.length) return;
+  const V = bbView(), nb = V[V.indexOf(BB[i]) + d]; if (!nb) return;   // สลับกับรายการข้างเคียงในบอร์ดเดียวกัน
+  const ids = BB.map(b => b.id), j = BB.indexOf(nb);
   [ids[i], ids[j]] = [ids[j], ids[i]];
   try { await bbCall('bbOrder', ids); } catch (e) {}
 }
@@ -1239,8 +1255,8 @@ function bbResize(file, maxW, maxH) {   // ย่อภาพก่อนอั�
 }
 function bbEdit(i, kind) {
   const old = i == null ? null : BB[i], k = old ? old.kind : kind, room = k === 'room';
-  const b = old ? {...old} : {kind: k, active: true, sec: room ? 9 : 12, title: '', no: '', bld: '', en: '', price: '', priceNote: room ? 'รวมค่าอาหารและค่าการพยาบาลแล้ว' : '', am: room ? BB_AM.slice(0, 6) : [], images: [], roomType: '', start: '', end: ''};
-  const fresh = new Set(), slots = room ? ['รูปหลัก (ภาพใหญ่)', 'รูปย่อ 1', 'รูปย่อ 2', 'รูปย่อ 3'] : ['ภาพโปสเตอร์ (แนวตั้ง 1080×1920 พอดีจอที่สุด)'];
+  const b = old ? {...old} : {kind: k, site: BB_SITE === 'ipd' ? 'ipd' : '', active: true, sec: room ? 9 : 12, title: '', no: '', bld: '', en: '', price: '', priceNote: room ? 'รวมค่าอาหารและค่าการพยาบาลแล้ว' : '', am: room ? BB_AM.slice(0, 6) : [], images: [], roomType: '', start: '', end: ''};
+  const fresh = new Set(), slots = room ? ['รูปหลัก (ภาพใหญ่)', 'รูปย่อ 1', 'รูปย่อ 2', 'รูปย่อ 3'] : [siteOf(b) === 'ipd' ? 'ภาพโปสเตอร์ (แนวตั้ง เช่น 1080×1600 พอดีจอพยาบาลที่สุด)' : 'ภาพโปสเตอร์ (แนวตั้ง 1080×1920 พอดีจอที่สุด)'];
   const amOn = new Map((b.am || []).map(a => [a[0], a[1]]));
   const f = (id, label, input, cls = 'col-sm-6') => `<div class="${cls}"><label class="form-label small fw-semibold mb-1" for="${id}">${label}</label>${input}</div>`;
   const html = `<div class="bb-form text-start">
@@ -1302,7 +1318,7 @@ function bbEdit(i, kind) {
       catch (e) { Swal.showValidationMessage('บันทึกไม่สำเร็จ: ' + (e.message || e)); return false; }
     }}).then(r => {
       if (fresh.size) gas('bbTrash', ADMIN_PIN, [...fresh]).catch(() => {});   // ภาพที่อัปโหลดแต่ไม่ได้ใช้
-      if (r.isConfirmed) { bbRender(); toast('บันทึกบิลบอร์ดแล้ว · จอลูกค้าอัปเดตภายใน 5 นาที'); }
+      if (r.isConfirmed) { bbRender(); toast(siteOf(b) === 'ipd' ? 'บันทึกแล้ว · จอพยาบาลอัปเดตภายใน 5 นาที' : 'บันทึกบิลบอร์ดแล้ว · จอลูกค้าอัปเดตภายใน 5 นาที'); }
     });
 }
 async function bbImport() {   // ย้ายห้องพักชุดเดิม (ในโค้ด + ไฟล์ RoomPhotos) เข้าระบบบิลบอร์ด
@@ -2865,10 +2881,15 @@ function safeSet(b) {
 const safeReset = () => safeSet({site: SITE === 'ipd' ? 'ipd' : '', risks: SITE === 'ipd' ? '-' : EYE_DEF.join(',')});   // จองใหม่: ศุภมิตรติ๊ก 6 ช่องเดิมไว้ให้ ผู้ป่วยในเริ่มว่าง
 
 // ---------- แผงผู้ป่วยใน รพ.รักษ์สกล (ใช้ห้อง/แพทย์ชุดเดียวกัน แต่รายชื่อแยกกัน) ----------
-const otherTx = () => SITE === 'ipd' ? 'ผู้ป่วยศุภมิตร' : 'ผู้ป่วยรักษ์สกล';
+const otherTx = () => SITE === 'ipd' ? 'ผู้ป่วยแผนกตา' : 'ผู้ป่วยรักษ์สกล';
 function siteUI() {
   const ipd = SITE === 'ipd'; document.body.classList.toggle('ipd', ipd);
   const sub = document.querySelector('#main .appbar small'); if (sub) sub.textContent = ipd ? 'รพ.รักษ์สกล · ผู้ป่วยใน' : 'รพ.รักษ์สกล-ศุภมิตร';
+  document.title = ipd ? 'ระบบผู้ป่วยใน รพ.รักษ์สกล' : 'ระบบจองห้องพัก รพ.รักษ์สกล-ศุภมิตร';   // หัวรายงาน/ท้ายกระดาษ ตามแผง
+  document.querySelectorAll('.ph-name').forEach(e => { e.textContent = HOSP(); });
+  document.querySelectorAll('.ph-sub').forEach(e => { e.textContent = ipd ? 'งานผู้ป่วยใน · ระบบห้องพักผู้ป่วย' : 'งานบริการห้องพักผู้ป่วย · ระบบจองห้องพัก'; });
+  document.querySelectorAll('.pf-note').forEach(e => { e.textContent = e.textContent.replace(/โรงพยาบาลรักษ์สกล(-ศุภมิตร)?/, HOSP()); });
+  setPage(paper);
   const h = document.querySelector('#dashCol h5'); if (h) h.innerHTML = ipd ? `${ic('board')} ผู้ป่วยใน รพ.รักษ์สกล` : `${ic('board')} ระบบจัดการหน้าเคาน์เตอร์`;
   const rt = document.querySelector('#formRail .rail-tx'); if (rt) rt.textContent = ipd ? 'รับผู้ป่วยใหม่ (Admit)' : 'ลงข้อมูลการจองห้องพัก';
   $('agent').closest('.col-6').hidden = ipd; $('agent').required = !ipd;
@@ -2975,7 +2996,7 @@ function ndRender(w) {
 }
 async function ndPosters() {   // โปสเตอร์ที่เปิดแสดงอยู่ในระบบบิลบอร์ด (ผู้ดูแลระบบอัปโหลด) → สไลด์ซ้าย
   try {
-    const L = await gasRead('getBillboard'), P = (Array.isArray(L) ? L : []).filter(b => b.kind === 'poster' && bbShowing(b));
+    const L = await gasRead('getBillboard'), P = (Array.isArray(L) ? L : []).filter(b => b.kind === 'poster' && bbShowing(b) && siteOf(b) === SITE);   // เฉพาะบอร์ดของแผงตัวเอง
     await Promise.all(P.map(b => bbImg(b.images[0]))); return P.map(b => cdSrc('bb:' + b.images[0])).filter(Boolean);
   } catch (e) { console.warn(e); return []; }
 }
@@ -2994,7 +3015,7 @@ async function ndOpen() {
     ndClock(w); if (++k % 4) return;   // นาฬิกาทุก 15 วิ · ข้อมูล/เปลี่ยนหน้าทุก 1 นาที (ข้อมูลซิงค์จากหน้าหลักทุก 30 วิ)
     if (document.hidden && !busy) { try { apply(await gasRead('getInitialData')); } catch (e) { console.warn(e); } }   // หน้าหลักถูกย่อ = ซิงค์เองแทน
     ND_PG++; ndRender(w);
-    if (k % 120 === 0 || day !== today()) { day = today(); const p = await ndPosters(); if (JSON.stringify(p) !== JSON.stringify(ND_POST)) { ND_POST = p; ndWrite(w); } }   // โปสเตอร์ใหม่ทุก 30 นาที / ขึ้นวันใหม่
+    if (k % 20 === 0 || day !== today()) { day = today(); const p = await ndPosters(); if (JSON.stringify(p) !== JSON.stringify(ND_POST)) { ND_POST = p; ndWrite(w); } }   // โปสเตอร์ใหม่ทุก 5 นาที / ขึ้นวันใหม่
   }, 15000);
 }
 // ป้ายหน้าห้อง (คุ้มครองข้อมูลผู้ป่วย): ชื่อย่อ + HN 4 ตัวท้าย + อาหาร · ไม่แสดงอายุ/สิทธิ์/QR/รหัส ว. แพทย์ · ติ๊ก "ไม่แสดงชื่อ" = ไม่แสดงทั้งชื่อและ HN
@@ -3093,7 +3114,7 @@ function docKit(hn) {
   const cell = (k, v, span) => `<div style="padding:1mm 2.5mm;border-left:.3mm solid ${LN};border-top:.3mm solid ${LN};${span ? 'grid-column:span 2;' : ''}min-width:0"><div style="font-size:7pt;color:${MUT};line-height:1.3">${k}</div><div style="font-size:9.5pt;font-weight:700;color:${INK};line-height:1.3;overflow-wrap:anywhere">${v}</div></div>`;
   const head = (title) => `<div style="display:flex;align-items:center;gap:3mm;padding-bottom:2mm;border-bottom:1.2pt solid ${P}">
       <img src="${LOGO}" style="width:11.5mm;height:11.5mm;border-radius:2.5mm;object-fit:cover">
-      <div style="flex:1;min-width:0"><div style="font-family:Prompt,Sarabun,sans-serif;font-size:12.5pt;font-weight:600;color:${INK};line-height:1.25">โรงพยาบาลรักษ์สกล-ศุภมิตร</div><div style="font-size:7.8pt;color:${MUT}">งานบริการห้องพักผู้ป่วย · ผ่าตัดตา</div></div>
+      <div style="flex:1;min-width:0"><div style="font-family:Prompt,Sarabun,sans-serif;font-size:12.5pt;font-weight:600;color:${INK};line-height:1.25">${HOSP()}</div><div style="font-size:7.8pt;color:${MUT}">งานบริการห้องพักผู้ป่วย · ผ่าตัดตา</div></div>
       <div style="text-align:center;flex:none">${qrSvg(hn, '12.5mm')}<div style="font-size:6.5pt;font-weight:700;color:${INK};line-height:1.2">HN</div></div></div>
     <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:3mm;margin:2.5mm 0 2mm"><div style="font-family:Prompt,Sarabun,sans-serif;font-size:12.5pt;font-weight:600;color:${INK};line-height:1.25">${title}</div><div style="font-size:7.3pt;color:${MUT};text-align:right;white-space:nowrap">ออกเอกสาร<br><b style="color:${INK}">${issued}</b></div></div>`;
   const sign = (label, name, role) => `<div style="flex:1;text-align:center;font-size:8.6pt;color:${INK};line-height:1.5"><div style="border-bottom:.3mm dotted ${INK};height:6mm;margin:0 3mm .8mm"></div><div>${label}</div><div>( ${name ? esc(name) : '<span style="display:inline-block;min-width:34mm"></span>'} )</div><div style="color:${MUT};font-size:7.8pt">${role}</div></div>`;

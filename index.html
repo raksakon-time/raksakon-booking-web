@@ -2949,21 +2949,21 @@ function ndHtml() {
 .sl{position:absolute;inset:0;opacity:0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 50px 120px}
 .sl.po{padding:0;background:#000}.sl.po img{width:100%;height:100%;object-fit:contain}
 .si{width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;margin-bottom:46px}
-.sl h2{font-family:Prompt,sans-serif;font-size:66px;font-weight:800;line-height:1.15}.sl p{font-size:34px;font-weight:600;margin-top:18px;opacity:.95;line-height:1.35}
+.sl h2{font-family:Prompt,sans-serif;font-size:64px;font-weight:800;line-height:1.4}.sl p{font-size:34px;font-weight:600;margin-top:14px;opacity:.95;line-height:1.5}
 .bbf{position:absolute;left:0;right:0;bottom:0;padding:22px 34px;background:rgba(0,0,0,.35);color:#fff;font:700 26px Prompt,sans-serif;display:flex;align-items:center;gap:14px}
 .bbf img{width:54px;height:54px;border-radius:12px;background:#fff;object-fit:cover}
 .bd{flex:1;display:flex;flex-direction:column;min-width:0;padding:20px 30px 0}
 .hd{display:flex;align-items:center;gap:18px}.hd h1{font:800 44px Prompt,sans-serif;color:var(--d)}.hd small{font:600 24px Sarabun;color:#56606a;display:block}
 .ck{margin-left:auto;text-align:right;font:800 50px Prompt,sans-serif;color:var(--d);line-height:1}.ck span{display:block;font:600 22px Sarabun;color:#56606a;margin-top:6px}
 .sum{display:flex;gap:12px;margin:14px 0 8px}.sm{flex:1;background:#fff;border-radius:18px;padding:12px 16px;display:flex;align-items:center;gap:10px;color:var(--c);box-shadow:0 2px 10px rgba(0,0,0,.06);border-bottom:5px solid var(--c)}
-.sm span{font:700 21px Sarabun;color:#333d47;flex:1;line-height:1.15;white-space:nowrap}.sm b{font:800 40px Prompt,sans-serif}
+.sm span{font:700 21px Sarabun;color:#333d47;flex:1;line-height:1.4;white-space:nowrap}.sm b{font:800 40px Prompt,sans-serif}
 table{width:100%;border-collapse:separate;border-spacing:0 7px}th{font:700 20px Sarabun;color:#56606a;text-align:left;padding:2px 14px;white-space:nowrap}
 td{background:#fff;padding:6px 14px;vertical-align:middle;height:72px}td:first-child{border-radius:14px 0 0 14px;border-left:8px solid var(--m)}td:last-child{border-radius:0 14px 14px 0}
 tr.al td:first-child{border-left-color:#d93025}
-.rm{width:240px}.rm b{font:800 27px Prompt,sans-serif;color:var(--d);display:block;line-height:1.1;white-space:nowrap}.rm span{font:700 19px Sarabun;color:#5b6570}
-.nm b{font:700 27px Sarabun;color:#14202a;display:block;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}.nm span{font:600 18px Sarabun;color:#6b7580}
+.rm{width:240px}.rm b{font:800 27px Prompt,sans-serif;color:var(--d);display:block;line-height:1.4;white-space:nowrap}.rm span{font:700 19px Sarabun;color:#5b6570}
+.nm b{font:700 26px Sarabun;color:#14202a;display:block;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}.nm span{font:600 18px Sarabun;color:#6b7580}
 .dy{width:84px;text-align:center}.dy b{font:800 30px Prompt,sans-serif;color:var(--d);display:block;line-height:1}.dy span{font:600 16px Sarabun;color:#6b7580}
-.ft{width:200px;font:600 20px Sarabun;line-height:1.2}.ft b{color:#b45309}.ft span{color:#6b7580}
+.ft{width:200px;font:600 20px Sarabun;line-height:1.4}.ft b{color:#b45309}.ft span{color:#6b7580}
 .ws{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
 .alp{display:inline-flex;align-items:center;gap:7px;background:#d93025;color:#fff;font:800 20px Sarabun;border-radius:10px;padding:5px 12px 5px 8px;animation:bl 1.6s infinite}
 @keyframes bl{50%{background:#9f1a12}}
@@ -3036,23 +3036,23 @@ const maskHN = h => { h = String(h || '').trim(); return !h ? '-' : '•••' 
 function doorHtml(b) {   // ทั้งสองแผง: แถบแพ้ยา + ไอคอนเฉพาะความเสี่ยงที่เลือก
   const ipd = siteOf(b) === 'ipd', R = riskOf(b), n = R.length, cols = n <= 2 ? Math.max(n, 1) : n <= 4 ? 2 : n <= 6 ? 3 : 4, rows = Math.max(1, Math.ceil(n / cols));
   const isz = rows > 2 ? '9mm' : n > 4 ? '11mm' : '14mm', tfz = rows > 2 ? '8pt' : '10pt';
-  const tile = (k, v, fz, hot) => `<div style="flex:1;background:${hot ? '#FFF4E5' : '#fff'};border:${hot ? '.7mm solid #E08A00' : '.4mm solid #c9d3e3'};border-radius:3mm;padding:1.5mm 3.5mm;min-width:0;display:flex;flex-direction:column;justify-content:center"><div style="font-size:11pt;color:${hot ? '#8a4b00' : '#5f6368'};font-weight:${hot ? 700 : 400}">${k}</div><div style="font-size:${fz};font-weight:700;line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:${hot ? '#7a3500' : 'inherit'}">${v}</div></div>`;
+  const tile = (k, v, fz, hot) => `<div style="flex:1;background:${hot ? '#FFF4E5' : '#fff'};border:${hot ? '.7mm solid #E08A00' : '.4mm solid #c9d3e3'};border-radius:3mm;padding:1.5mm 3.5mm;min-width:0;display:flex;flex-direction:column;justify-content:center"><div style="font-size:11pt;line-height:1.4;color:${hot ? '#8a4b00' : '#5f6368'};font-weight:${hot ? 700 : 400}">${k}</div><div style="font-size:${fz};font-weight:700;line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:${hot ? '#7a3500' : 'inherit'}">${v}</div></div>`;
   const dt = String(b.diet || '').trim(), dv = !dt ? 'อาหารปกติ' : dt === '-' ? 'อาหารพิเศษ' : dt;
   const who = b.hideName
-    ? `<div style="display:flex;align-items:center;gap:3mm;font-size:25pt;font-weight:800;line-height:1.15"><svg viewBox="0 0 24 24" style="width:10mm;height:10mm;flex:none" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${IC.lock}</svg>ไม่แสดงชื่อผู้ป่วย</div><div style="font-size:12pt;font-weight:600;color:#43474e">ผู้ป่วยขอความเป็นส่วนตัว · สอบถามที่เคาน์เตอร์พยาบาล</div>`
-    : `<div style="font-size:32pt;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(maskName(b.patient))}</div><div style="font-size:13pt;font-weight:600;color:#43474e;letter-spacing:.5pt">HN ${esc(maskHN(b.hn))}</div>`;
+    ? `<div style="display:flex;align-items:center;gap:3mm;font-size:25pt;font-weight:800;line-height:1.5"><svg viewBox="0 0 24 24" style="width:10mm;height:10mm;flex:none" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${IC.lock}</svg>ไม่แสดงชื่อผู้ป่วย</div><div style="font-size:12pt;font-weight:600;color:#43474e;line-height:1.5">ผู้ป่วยขอความเป็นส่วนตัว · สอบถามที่เคาน์เตอร์พยาบาล</div>`
+    : `<div style="font-size:30pt;font-weight:800;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(maskName(b.patient))}</div><div style="font-size:13pt;font-weight:600;color:#43474e;letter-spacing:.5pt;line-height:1.4">HN ${esc(maskHN(b.hn))}</div>`;
   const al = b.allergy
-    ? `<div style="margin:0 6mm 2.5mm;background:#d93025;color:#fff;border-radius:3mm;display:flex;align-items:center;gap:3.5mm;padding:1.8mm 4mm;flex:none">${rSvg('pill', '12mm', '#fff', 2)}<div style="min-width:0"><div style="font-size:11.5pt;font-weight:700;letter-spacing:.3pt">แพ้ยา · DRUG ALLERGY</div><div style="font-size:21pt;font-weight:800;line-height:1.12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.allergy)}</div></div></div>`
-    : `<div style="margin:0 6mm 2.5mm;border:.4mm dashed #9aa3b2;border-radius:3mm;padding:1.3mm 4mm;font-size:12pt;font-weight:600;color:#5f6368;flex:none">ไม่มีประวัติแพ้ยา</div>`;
-  const grid = n ? R.map(r => `<div style="background:${r.c};border-radius:2.5mm;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;padding:1mm .8mm;min-width:0">${rSvg(r.k, isz, '#fff')}<div style="font-size:${tfz};font-weight:700;line-height:1.1;text-align:center;overflow-wrap:anywhere">${esc(r.short)}</div></div>`).join('')
+    ? `<div style="margin:0 6mm 2.5mm;background:#d93025;color:#fff;border-radius:3mm;display:flex;align-items:center;gap:3.5mm;padding:1.8mm 4mm;flex:none">${rSvg('pill', '12mm', '#fff', 2)}<div style="min-width:0"><div style="font-size:11.5pt;font-weight:700;letter-spacing:.3pt;line-height:1.4">แพ้ยา · DRUG ALLERGY</div><div style="font-size:20pt;font-weight:800;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.allergy)}</div></div></div>`
+    : `<div style="margin:0 6mm 2.5mm;border:.4mm dashed #9aa3b2;border-radius:3mm;padding:.8mm 4mm;font-size:12pt;font-weight:600;line-height:1.6;color:#5f6368;flex:none">ไม่มีประวัติแพ้ยา</div>`;
+  const grid = n ? R.map(r => `<div style="background:${r.c};border-radius:2.5mm;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;padding:1mm .8mm;min-width:0">${rSvg(r.k, isz, '#fff')}<div style="font-size:${tfz};font-weight:700;line-height:1.45;text-align:center;overflow-wrap:anywhere">${esc(r.short)}</div></div>`).join('')
     : `<div style="border:.4mm dashed #c9d3e3;border-radius:3mm;display:flex;align-items:center;justify-content:center;font-size:12pt;color:#5f6368">ไม่มีข้อควรระวังเพิ่มเติม</div>`;
   return `<div style="width:194mm;height:130mm;box-sizing:border-box;display:flex;flex-direction:column;font-family:Sarabun,sans-serif;color:#0f1b33;background:#fff;overflow:hidden">
     <div style="display:flex;height:24mm;flex:none;border-bottom:.4mm solid #d0d5dd">
       <div style="width:26mm;display:flex;align-items:center;justify-content:center"><img src="${LOGO}" style="width:19mm;height:19mm;border-radius:3mm;object-fit:cover"></div>
-      <div style="flex:1;display:flex;align-items:center;padding:0 4mm 0 1mm;font-size:38pt;font-weight:800;letter-spacing:.5pt;white-space:nowrap;overflow:hidden">ห้อง ${esc(roomName(b.room))}</div>
-      ${hasBed(b) ? `<div style="width:40mm;display:flex;flex-direction:column;align-items:center;justify-content:center;background:${ipd ? '#0E7C7B' : '#f5c04a'};color:${ipd ? '#fff' : '#0f1b33'};font-weight:800;text-align:center"><div style="font-size:12pt;font-weight:600">เตียง</div><div style="font-size:25pt;line-height:1.05">${esc(b.bed.replace('เตียง ', ''))}</div></div>` : ''}
+      <div style="flex:1;display:flex;align-items:center;padding:0 4mm 0 1mm;font-size:38pt;font-weight:800;letter-spacing:.5pt;line-height:1.45;white-space:nowrap;overflow:hidden">ห้อง ${esc(roomName(b.room))}</div>
+      ${hasBed(b) ? `<div style="width:40mm;display:flex;flex-direction:column;align-items:center;justify-content:center;background:${ipd ? '#0E7C7B' : '#f5c04a'};color:${ipd ? '#fff' : '#0f1b33'};font-weight:800;text-align:center"><div style="font-size:12pt;font-weight:600;line-height:1.4">เตียง</div><div style="font-size:25pt;line-height:1.2">${esc(b.bed.replace('เตียง ', ''))}</div></div>` : ''}
     </div>
-    <div style="padding:2.5mm 6mm 2mm;flex:none">${who}</div>${al}
+    <div style="padding:1.5mm 6mm 1.5mm;flex:none">${who}</div>${al}
     <div style="flex:1;display:flex;gap:4mm;padding:0 6mm 5mm;min-height:0">
       <div style="width:72mm;flex:none;display:flex;flex-direction:column;gap:2.5mm">${tile('อาหาร', esc(dv), dv.length > 18 ? '14pt' : '18pt', !!dt)}${tile('แพทย์เจ้าของไข้', esc(docPub(b.surgeon)) || '-', '15pt')}</div>
       <div style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);gap:2mm">${grid}</div>
@@ -3069,7 +3069,7 @@ function chestHtml(b) {
     <div style="display:flex;align-items:center;height:11mm;flex:none;border-bottom:.45mm solid #000;padding:0 1.2mm">
       <img src="${LOGO}" style="width:8.6mm;height:8.6mm;border-radius:1.5mm;object-fit:cover;filter:grayscale(1) contrast(1.8);flex:none">
       <div style="flex:1;min-width:0;padding-left:1.8mm;font-size:${rn.length > 9 ? '14pt' : '17pt'};font-weight:800;line-height:1.35;white-space:nowrap;overflow:hidden">ห้อง ${esc(rn)}</div>
-      ${hasBed(b) ? `<div style="flex:none;width:15mm;height:8.6mm;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;color:#fff;font-weight:800;line-height:1;border-radius:1.3mm"><div style="font-size:5.5pt;font-weight:600">เตียง</div><div style="font-size:15pt">${esc(b.bed.replace('เตียง ', ''))}</div></div>` : ''}
+      ${hasBed(b) ? `<div style="flex:none;width:15mm;height:8.6mm;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;color:#fff;font-weight:800;line-height:1.15;border-radius:1.3mm"><div style="font-size:5.5pt;font-weight:600;line-height:1.35">เตียง</div><div style="font-size:15pt">${esc(b.bed.replace('เตียง ', ''))}</div></div>` : ''}
     </div>
     <div style="flex:none;padding:.8mm 2.2mm 0">${who}</div>
     ${b.allergy ? `<div style="flex:none;margin:.5mm 2.2mm 0;background:#000;color:#fff;border-radius:1.2mm;padding:.2mm 1.6mm;font-size:8.5pt;font-weight:800;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">แพ้ยา: ${esc(b.allergy)}</div>` : ''}

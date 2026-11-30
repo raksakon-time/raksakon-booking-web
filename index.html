@@ -950,7 +950,7 @@ async function findHN() {
   let p = DATA.find(b => b.hn === hn); if (p) p = {name: p.patient, age: p.age, rights: p.rights};
   else {
     Swal.fire({title:'ค้นหาฐานข้อมูล...', allowOutsideClick:false, didOpen:() => Swal.showLoading()});
-    try { const f = (await gasRead('getPatientDatabase')).find(x => x.hn === hn); p = f && {name: f.name, age: f.age, rights: f.rights}; Swal.close(); }
+    try { const f = await gasRead('findPatient', hn); p = f && {name: f.name, age: f.age, rights: f.rights}; Swal.close(); }   // ค้นฝั่งเซิร์ฟเวอร์ ไม่โหลดทั้งฐานข้อมูล
     catch (e) { return msg('error', 'ข้อผิดพลาด', e.message); }
   }
   if (!p) { msg('info', 'ไม่พบประวัติ HN นี้', 'กรอกชื่อ อายุ และสิทธิ์ เพื่อเพิ่มเป็นผู้ป่วยใหม่ได้เลย'); setTimeout(() => $('name').focus(), 50); }

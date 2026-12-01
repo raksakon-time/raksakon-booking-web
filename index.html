@@ -3213,6 +3213,24 @@ function printRefund(id) {
   const b = DATA.find(x => x.id === id); if (!b || !isCX(b)) return;
   printArea(refundHtmlV2(b), 'A5 portrait');
 }
+// ---------- สติกเกอร์สายรัดข้อมือ 40×20 มม. (ขาว-ดำ · เครื่องพิมพ์ฉลากความร้อน) ----------
+// ชื่อ-นามสกุลเต็ม + HN เต็ม (2 ตัวระบุยืนยันตัวผู้ป่วย) + QR ของ HN · ชื่อ/ยาที่แพ้ยาวขึ้นบรรทัดใหม่ ไม่ตัดทิ้ง
+function wristHtml(b) {
+  const nm = String(b.patient || '-').trim(), al = String(b.allergy || '').trim(), nl = nm.length > 22, ll = al.length > 20;
+  const nfz = nm.length > 30 ? '6.4pt' : nl ? '7pt' : '8.4pt';
+  const line = (t, st = '') => `<div style="font-size:5.7pt;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${st}">${t}</div>`;
+  const wrap = 'overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden';
+  return `<div style="width:40mm;height:20mm;box-sizing:border-box;padding:.7mm 1mm .7mm .8mm;display:flex;gap:1mm;align-items:center;font-family:Sarabun,sans-serif;color:#000;background:#fff;overflow:hidden;break-inside:avoid">
+    <div style="flex:none;line-height:0">${qrSvg(b.hn, '12.5mm')}</div>
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center">
+      <div style="font-size:${nfz};font-weight:800;line-height:1.28;${wrap}">${esc(nm)}</div>
+      <div style="font-size:8.2pt;font-weight:800;line-height:1.25;letter-spacing:.2pt">HN ${esc(b.hn || '-')}</div>
+      ${line(`อายุ ${esc(b.age || '-')} ปี · Admit ${fd(b.date)}`)}
+      ${nl && ll ? '' : line(`ห้อง ${esc(roomName(b.room))}${hasBed(b) ? ' · ' + esc(b.bed) : ''}`)}
+      ${al ? `<div style="font-size:5.8pt;font-weight:800;line-height:1.28;background:#000;color:#fff;border-radius:.6mm;padding:0 .8mm;margin-top:.2mm;${wrap}">แพ้ยา: ${esc(al)}</div>` : ''}
+    </div></div>`;
+}
+function printWrist(id) { const b = findB(id); if (b) printArea(wristHtml(b), '40mm 20mm'); }
 // ---------- ปุ่มพิมพ์ในบอร์ดห้อง: เลือก ใบจอง / ใบติดหน้าอก / ใบติดหน้าห้อง ----------
 function bookingSlip(b) {            // แปลงรายการจองที่บันทึกไว้ ให้อยู่ในรูปข้อมูลเดียวกับฟอร์ม
   const pp = parsePay(b), saved = {};
@@ -3230,10 +3248,11 @@ function printMenu(id) {
       ${SITE === 'ipd' ? '' : `<button type="button" class="btn btn-primary" onclick="window.__pm='slip';Swal.close()">${ic('doc')} ใบจอง (A5)</button>
       <button type="button" class="btn btn-primary" onclick="window.__pm='slip80';Swal.close()">${ic('print')} ใบจอง (เครื่องความร้อน 80 มม.)</button>`}
       <button type="button" class="btn btn-outline-primary" onclick="window.__pm='chest';Swal.close()">${ic('badge')} ใบติดหน้าอก 8×5 ซม.</button>
-      <button type="button" class="btn btn-outline-primary" onclick="window.__pm='door';Swal.close()">${ic('sign')} ใบติดหน้าห้อง (A5)</button></div>`,
+      <button type="button" class="btn btn-outline-primary" onclick="window.__pm='door';Swal.close()">${ic('sign')} ใบติดหน้าห้อง (A5)</button>
+      <button type="button" class="btn btn-outline-primary" onclick="window.__pm='wrist';Swal.close()">${ic('badge')} สติกเกอร์สายรัดข้อมือ 4×2 ซม.</button></div>`,
     willOpen: () => { window.__pm = null; },
     didClose: () => { pick = window.__pm; window.__pm = null;   // พิมพ์หลังป๊อบอัพปิดสนิท ไม่ให้ติดไปในกระดาษ
-      if (pick === 'slip') printBookingOf(id); else if (pick === 'slip80') printThermalOf(id); else if (pick === 'chest') printChest(id); else if (pick === 'door') printLabel(id); }
+      if (pick === 'slip') printBookingOf(id); else if (pick === 'slip80') printThermalOf(id); else if (pick === 'chest') printChest(id); else if (pick === 'door') printLabel(id); else if (pick === 'wrist') printWrist(id); }
   });
 }
 // ชุดส่วนประกอบเอกสารพิมพ์ของโรงพยาบาล (หัว/กรอบข้อมูล/ลายเซ็น/หมายเหตุ) ใช้ร่วมกันทุกใบ

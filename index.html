@@ -1355,7 +1355,7 @@ function reviewBooking(f, doSave) {
   const pay = qr ? `<aside class="rv-pay"><div class="rv-pay-h">${ic('phone')} สแกนเพื่อชำระเงิน</div>
       <div class="rv-amt"><span>ยอดโอน (บาท)</span><b style="font-size:${money(qrAmt).length > 10 ? '1.5rem' : money(qrAmt).length > 8 ? '1.8rem' : '2.1rem'}">${money(qrAmt)}</b></div>${tqrCard(qrAmt, '100%', '200px', '13px')}
       <div class="rv-pay-note">${ic('check')} ยอดเงินขึ้นอัตโนมัติ ไม่ต้องกรอก</div>${pp.m === SPLIT ? `<div class="rv-pay-cash">${ic('cash')} รับเงินสดที่เคาน์เตอร์ ${money(pp.c)} บาท</div>` : ''}</aside>` : '';
-  let saved = false, pbtn = null;
+  let saved = false, pbtn = null, pbtn80 = null;
   return Swal.fire({title: `${ic('doc')} ตรวจสอบข้อมูลก่อนบันทึก`,
     html: `<div id="rvStatus" class="rv-status" hidden>${ic('check')} บันทึกเข้าระบบเรียบร้อยแล้ว${qr ? ' · ลูกค้าสแกนชำระต่อได้ กด "ปิด" เมื่อเสร็จ' : ''}</div><div class="rv-grid${qr ? ' two' : ''} text-start"><div class="rv-left">${html}</div>${pay}</div>`,
     width: qr ? 1180 : 940, showCancelButton: true, allowOutsideClick: false, buttonsStyling: false,
@@ -1368,6 +1368,10 @@ function reviewBooking(f, doSave) {
       pbtn.innerHTML = `${ic('print')} พิมพ์ใบจอง`; pbtn.disabled = true; pbtn.title = 'กดบันทึกก่อน จึงพิมพ์ใบจองได้';
       pbtn.onclick = () => printReceipt(bookingSlip(f));
       Swal.getConfirmButton().after(pbtn);
+      pbtn80 = document.createElement('button'); pbtn80.type = 'button'; pbtn80.className = 'rv-btn rv-print';   // ใบจองเครื่องพิมพ์ความร้อน 80 มม.
+      pbtn80.innerHTML = `${ic('print')} พิมพ์ 80 มม.`; pbtn80.disabled = true; pbtn80.title = 'กดบันทึกก่อน จึงพิมพ์ใบจองได้';
+      pbtn80.onclick = () => printThermal(thermalSlipHtml(bookingSlip(f)));
+      pbtn.after(pbtn80);
     },
     preConfirm: async () => {
       if (saved) return false;
@@ -1376,6 +1380,7 @@ function reviewBooking(f, doSave) {
       catch (x) { b.innerHTML = `${ic('save')} บันทึก`; Swal.showValidationMessage('บันทึกไม่สำเร็จ: ' + (x.message || x)); return false; }
       saved = true; b.innerHTML = `${ic('check')} บันทึกแล้ว`; b.classList.add('done'); cdSaved();
       if (pbtn) { pbtn.disabled = false; pbtn.title = 'พิมพ์ใบจองห้องพัก (A5)'; pbtn.focus(); }
+      if (pbtn80) { pbtn80.disabled = false; pbtn80.title = 'พิมพ์ใบจองเครื่องพิมพ์ความร้อน 80 มม. (Xprinter)'; }
       setTimeout(() => { b.disabled = true; }, 0);
       const st = document.getElementById('rvStatus'); if (st) st.hidden = false;
       return false;   // ค้างป๊อปอัปไว้ ไม่ปิดเอง
@@ -3100,12 +3105,13 @@ function printMenu(id) {
   Swal.fire({
     title: `${ic('print')} เลือกเอกสารที่ต้องการพิมพ์`, showConfirmButton: false, showCloseButton: true, customClass: {popup: 'rounded-4'},
     html: `<div class="text-muted mb-3">${esc(b.patient)} · ห้อง ${esc(b.room)}${bed}</div><div class="d-grid gap-2">
-      ${SITE === 'ipd' ? '' : `<button type="button" class="btn btn-primary" onclick="window.__pm='slip';Swal.close()">${ic('doc')} ใบจอง (A5)</button>`}
+      ${SITE === 'ipd' ? '' : `<button type="button" class="btn btn-primary" onclick="window.__pm='slip';Swal.close()">${ic('doc')} ใบจอง (A5)</button>
+      <button type="button" class="btn btn-primary" onclick="window.__pm='slip80';Swal.close()">${ic('print')} ใบจอง (เครื่องความร้อน 80 มม.)</button>`}
       <button type="button" class="btn btn-outline-primary" onclick="window.__pm='chest';Swal.close()">${ic('badge')} ใบติดหน้าอก 8×5 ซม.</button>
       <button type="button" class="btn btn-outline-primary" onclick="window.__pm='door';Swal.close()">${ic('sign')} ใบติดหน้าห้อง (A5)</button></div>`,
     willOpen: () => { window.__pm = null; },
     didClose: () => { pick = window.__pm; window.__pm = null;   // พิมพ์หลังป๊อบอัพปิดสนิท ไม่ให้ติดไปในกระดาษ
-      if (pick === 'slip') printBookingOf(id); else if (pick === 'chest') printChest(id); else if (pick === 'door') printLabel(id); }
+      if (pick === 'slip') printBookingOf(id); else if (pick === 'slip80') printThermalOf(id); else if (pick === 'chest') printChest(id); else if (pick === 'door') printLabel(id); }
   });
 }
 // ชุดส่วนประกอบเอกสารพิมพ์ของโรงพยาบาล (หัว/กรอบข้อมูล/ลายเซ็น/หมายเหตุ) ใช้ร่วมกันทุกใบ
@@ -3184,6 +3190,67 @@ function refundHtmlV2(b) {
     + `<div style="display:flex;gap:4mm;margin-top:3mm">${sign('ผู้รับเงินคืน', b.patient, 'ผู้ป่วย / ญาติ · วันที่ ........./........./.........')}${sign('ผู้จ่ายเงินคืน', agent, 'เจ้าหน้าที่การเงิน · วันที่ ........./........./.........')}</div>`
     + note('เอกสารนี้เป็นหลักฐานการคืนเงินกรณียกเลิกผ่าตัด โปรดเก็บไว้เป็นหลักฐาน'));
 }
+// ---------- ใบจองแบบเครื่องพิมพ์ความร้อน 80 มม. (Xprinter · พิมพ์ได้กว้าง 72 มม. · ความยาวตามข้อมูล) ----------
+// ขาว-ดำล้วน ไม่มีพื้นสี (หัวพิมพ์ความร้อนพิมพ์สีเทาไม่ชัด) · ตัวอักษรหนา · เส้นประคั่นหมวด
+function thermalSlipHtml(F) {
+  const pay = F.pay, rightsMode = pay === 'ตามสิทธิ์', sp = pay === SPLIT;
+  let agent = F.agent; if (agent === 'แผนกเวชระเบียน') agent = '';
+  const now = new Date(), issued = `${fd(today())} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
+  const dispRoom = (F.room || '-') + (F.room && F.room !== WAIT && F.room !== RSV && F.bed && F.bed !== SOLO && F.bed !== '-' ? ` (${F.bed})` : '');
+  const hr = (st = 'dashed') => `<div style="border-top:.35mm ${st} #000;margin:2mm 0"></div>`;
+  const kv = (k, v, big) => `<div style="display:flex;gap:2mm;align-items:baseline;line-height:1.45"><div style="flex:none;width:21mm;font-size:8.5pt">${k}</div><div style="flex:1;min-width:0;font-size:${big ? '11pt' : '9.5pt'};font-weight:700;overflow-wrap:anywhere">${v}</div></div>`;
+  const sign = (label, name) => `<div style="flex:1;text-align:center;font-size:8pt;line-height:1.45"><div style="border-bottom:.3mm dotted #000;height:9mm;margin:0 1.5mm 1mm"></div><div>${label}</div><div style="font-weight:700;font-size:7.5pt">( ${name ? esc(name) : '<span style="display:inline-block;min-width:24mm"></span>'} )</div></div>`;
+  const head = `<div style="display:flex;align-items:center;gap:2.2mm">
+      <img src="${LOGO}" style="width:11mm;height:11mm;border-radius:2mm;object-fit:cover;filter:grayscale(1) contrast(1.6);flex:none">
+      <div style="flex:1;min-width:0;line-height:1.35"><div style="font-size:11pt;font-weight:800">${HOSP()}</div><div style="font-size:7.8pt">งานบริการห้องพักผู้ป่วย · ผ่าตัดตา</div><div style="font-size:7.8pt">โทร ${CD_TEL}</div></div></div>
+    ${hr('solid')}
+    <div style="text-align:center;font-size:12.5pt;font-weight:800;line-height:1.4">${rightsMode ? 'ใบแจ้งรับการจองห้องพัก' : 'ใบรายการจองห้องพัก'}</div>
+    <div style="text-align:center;font-size:8pt;line-height:1.4">${rightsMode ? 'ห้องพักตามสิทธิ์การรักษา' : 'และค่าใช้จ่ายส่วนเกิน'} · ออก ${issued}</div>${hr()}`;
+  const info = kv('ผู้ป่วย', esc(F.name), true) + kv('HN', esc(F.hn) || '-') + kv('วันที่เข้าพัก', fd(F.date)) + kv('ห้อง / เตียง', esc(dispRoom))
+    + kv('สิทธิ์การรักษา', esc(F.rights) || '-') + kv('แพทย์', esc(docPub(F.doc)) || '-') + (rightsMode ? '' : kv('ชำระโดย', esc(pay) || '-'));
+  const hnQr = `<div style="display:flex;align-items:center;justify-content:center;gap:3mm;margin-top:2mm">${qrSvg(F.hn, '15mm')}<div style="font-size:7.5pt;line-height:1.4">สแกน HN<br>ยืนยันตัวผู้ป่วย</div></div>`;
+  const foot = (t) => `${hr()}<div style="font-size:7.5pt;line-height:1.5;text-align:center">${t}</div><div style="text-align:center;font-size:8pt;font-weight:700;margin-top:1.5mm;line-height:1.4">ขอบคุณที่ไว้วางใจ ${HOSP()}</div>`;
+  const wrap = body => `<div class="tslip" style="width:72mm;margin:0 auto;padding:1mm 0 6mm;box-sizing:border-box;font-family:Sarabun,sans-serif;color:#000;background:#fff">${body}</div>`;
+
+  if (rightsMode) {
+    const pol = ['การได้สิทธิ์เข้าพักขึ้นอยู่กับลำดับการจองและความเหมาะสมของอาการผู้ป่วย ตามดุลยพินิจของแพทย์',
+      'โรงพยาบาลขอสงวนสิทธิ์ในการจัดสรรห้องพักตามลำดับการจอง',
+      'กรณีห้องพักตามสิทธิ์เต็ม โรงพยาบาลจะจัดห้องประเภทอื่นให้ และผู้ป่วยชำระส่วนต่างตามจริง'];
+    return wrap(head + info + hnQr + hr()
+      + `<div style="font-size:9pt;font-weight:800;line-height:1.45">ระเบียบการจองห้องพัก</div><ol style="margin:.5mm 0 0;padding-left:4.5mm;font-size:8pt;line-height:1.5">${pol.map(t => `<li>${t}</li>`).join('')}</ol>`
+      + `<div style="display:flex;margin-top:2mm">${sign('ผู้รับจอง', agent)}</div>`
+      + foot('เอกสารนี้เป็นหลักฐานการรับจองห้องพัก<br>กรุณานำมาแสดงในวันเข้ารับการรักษา'));
+  }
+  const sel = ITEMS.map((it, i) => [it, F.items[i]]).filter(([, x]) => x.on);
+  const items = sel.length ? sel.map(([it, x], k) => `<div style="padding:.8mm 0;border-bottom:.25mm dotted #000;line-height:1.45">
+      <div style="font-size:9pt;font-weight:700">${k + 1}. ${esc(it[0])}</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:7.8pt">ราคาปกติ ${it[1].toLocaleString('th-TH')}</span><span style="font-size:10pt;font-weight:800">${x.v > 0 ? money(x.v) : '-'}</span></div></div>`).join('')
+    : `<div style="text-align:center;font-size:8.5pt;padding:1.5mm 0">ไม่มีรายการเรียกเก็บส่วนเกิน</div>`;
+  const qrAmt = pay === 'โอน' ? F.total : F.tr, showQr = pay === 'โอน' || (sp && F.tr > 0);
+  const total = `<div style="border:.5mm solid #000;border-radius:1.5mm;padding:1.5mm 2.5mm;margin-top:2mm">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;line-height:1.35"><span style="font-size:9.5pt;font-weight:800">ยอดชำระสุทธิ</span><span style="font-size:15pt;font-weight:800">${money(F.total)} <span style="font-size:8.5pt">บาท</span></span></div>
+      <div style="font-size:8pt;line-height:1.4;text-align:right">(${THB(F.total)})</div>
+      ${sp ? `<div style="font-size:8.5pt;line-height:1.45;margin-top:.8mm;border-top:.25mm dotted #000;padding-top:.8mm;display:flex;justify-content:space-between"><span>โอน <b>${money(F.tr)}</b></span><span>เงินสด <b>${money(F.cs)}</b></span></div>` : ''}</div>`;
+  const qr = showQr ? `${hr()}<div style="text-align:center;line-height:1.4"><div style="font-size:10pt;font-weight:800">สแกนจ่ายผ่าน Thai QR Payment</div>
+      <div style="font-size:8pt">ยอดเงินขึ้นอัตโนมัติ ${money(qrAmt)} บาท</div>
+      <div style="display:flex;justify-content:center;margin:1.5mm 0">${payQrHtml(qrAmt, '42mm')}</div>
+      <div style="font-size:9pt;font-weight:800">${PAY_NAME}</div><div style="font-size:7.8pt">${PAY_ACC}</div><div style="font-size:7pt;overflow-wrap:anywhere">อ้างอิง ${PAY_REF}</div></div>` : '';
+  return wrap(head + info + hr()
+    + `<div style="display:flex;justify-content:space-between;font-size:8pt;font-weight:800;line-height:1.4"><span>รายการ</span><span>ส่วนเกิน (บาท)</span></div>${items}`
+    + total + qr + hr()
+    + `<div style="display:flex;gap:1mm">${sign('ผู้ชำระเงิน', '')}${sign('ผู้รับเงิน', F.cashier || agent)}</div>`
+    + hnQr
+    + foot('เอกสารนี้เป็นเพียงหลักฐานการชำระเงิน<br>ใบเสร็จรับเงินโรงพยาบาลออกให้<br>ในวันที่ผู้ป่วยออกจากโรงพยาบาล'));
+}
+// พิมพ์ความยาวตามข้อมูล: วัดความสูงจริงของใบ แล้วตั้งขนาดกระดาษ 80 มม. × ความสูงนั้น (เครื่องตัดกระดาษพอดี ไม่เปลืองม้วน)
+function printThermal(html) {
+  const probe = document.createElement('div'); probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:80mm;visibility:hidden'; probe.innerHTML = html;
+  document.body.appendChild(probe); const mm = Math.ceil(probe.firstElementChild.getBoundingClientRect().height * 25.4 / 96) + 2; probe.remove();
+  $('pa').innerHTML = html; document.body.classList.add('pa');
+  $('pg').textContent = `@page{size:80mm ${mm}mm;margin:0}`;
+  setTimeout(() => window.print(), 150);
+}
+function printThermalOf(id) { const b = DATA.find(x => x.id === id); if (b) printThermal(thermalSlipHtml(bookingSlip(b))); }
 function printReceipt(src) {
   const F = src || {name: $('name').value, hn: $('hn').value, room: $('room').value, bed: $('bed').value, pay: $('pay').value, rights: $('rights').value.trim(),
     tr: +$('pT').value || 0, cs: +$('pC').value || 0, agent: $('agent').value, cashier: $('cashier').value, date: $('date').value, doc: $('doc').value,

@@ -291,6 +291,7 @@ body.ipd{--pu:#0E7C7B;--pu2:#14A3A0;--pu-d:#0A5F5E;--lav:#EEF8F7;--lav2:#DDF1EF;
 body.ipd #main::before,body.ipd #rep::before{background:linear-gradient(160deg,#0A6B6A 0%,#12908D 55%,#4CC3BE 100%)!important}
 body.ipd .form-fold{background:#0E7C7B!important}
 .bb-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.bbt{border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 18px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:8px}.bbt small{font-weight:500;color:var(--muted)}.bbt.on{background:var(--pu);border-color:var(--pu);color:#fff}.bbt.on small{color:#ffffffcc}.bbt.ipd.on{background:#0E7C7B;border-color:#0E7C7B}
+.xv-tag{display:inline-block;font-size:.7rem;font-weight:800;color:#fff;background:#6C3CE1;border-radius:6px;padding:0 7px;line-height:1.6}.room.xv{background:#F6F2FF!important;border-color:#cbb8f5!important}.pt.xvp{background:#F6F2FF;border-radius:8px;padding:4px 6px}
 body{background:var(--lav)!important;color:var(--ink)}
 #main::before,#rep::before{background:linear-gradient(160deg,#5B2ED6 0%,#7C4DFF 55%,#A383FF 100%)!important;height:230px!important;border-radius:0 0 36px 36px!important}
 .appbar{background:transparent!important;box-shadow:none!important}
@@ -687,8 +688,9 @@ const ROOM_I = ITEMS.findIndex(x => x[0].includes('ห้องพิเศษ')
 const PAPERS = [['auto','ตามเครื่องพิมพ์'],['A4 portrait','A4 แนวตั้ง'],['A4 landscape','A4 แนวนอน'],['A5 portrait','A5 แนวตั้ง'],['A5 landscape','A5 แนวนอน'],
   ['A3 portrait','A3 แนวตั้ง'],['A3 landscape','A3 แนวนอน'],['letter portrait','Letter'],['legal portrait','Legal']];
 
-let SITE = 'sp', OTHER = [];   // แผงที่เข้าสู่ระบบ (sp = รักษ์สกล-ศุภมิตร, ipd = ผู้ป่วยใน รพ.รักษ์สกล) · OTHER = ห้อง/เตียงที่อีกแผงใช้อยู่ (ไม่มีชื่อ)
+let SITE = 'sp', OTHER = [], XV = [];   // XV = ผู้ป่วยตาศุภมิตรที่แผงผู้ป่วยในเห็นได้ (ดูอย่างเดียว · พิมพ์ป้ายได้)   // แผงที่เข้าสู่ระบบ (sp = รักษ์สกล-ศุภมิตร, ipd = ผู้ป่วยใน รพ.รักษ์สกล) · OTHER = ห้อง/เตียงที่อีกแผงใช้อยู่ (ไม่มีชื่อ)
 const siteOf = b => b && b.site === 'ipd' ? 'ipd' : 'sp', IPD_AGENT = 'ผู้ป่วยใน รพ.รักษ์สกล';
+const findB = id => DATA.find(x => x.id === id) || XV.find(x => x.id === id);
 const HOSP = () => SITE === 'ipd' ? 'โรงพยาบาลรักษ์สกล' : 'โรงพยาบาลรักษ์สกล-ศุภมิตร';   // ชื่อบนเอกสาร/รายงาน (ผู้ป่วยใน = ไม่มีคำว่าศุภมิตร)
 let ASSIGN = null, EDITF = null, DATA = [], LOCKED = [], editing = null, baseAmt = 0, role = '', busy = 0, paper = 'auto', cur = 'main', floorTab = 0;
 const isWait = b => b.room === WAIT, isRsv = b => b.room === RSV, isDC = b => (b.room || '').startsWith('D/C|'), isCX = b => (b.room || '').startsWith('CX|'), isOut = b => isDC(b) || isCX(b);
@@ -790,7 +792,7 @@ function enterAs(r) {
   resetForm();
   show('main'); refresh();
 }
-function logout(expired) { document.body.classList.remove('ipd'); SITE = 'sp'; OTHER = [];
+function logout(expired) { document.body.classList.remove('ipd'); SITE = 'sp'; OTHER = []; XV = [];
   if (!expired && TOKEN) api('logout').catch(() => {});
   TOKEN = ''; sessionStorage.removeItem('rk_token'); sessionStorage.removeItem('rk_role');
   role = ''; ADMIN_PIN = ''; floorTab = 0; hidePin(); $('pin').value = ''; document.querySelectorAll('.screen').forEach(s => s.style.display = 'none'); $('login').style.display = 'flex'; }
@@ -799,8 +801,9 @@ function logout(expired) { document.body.classList.remove('ipd'); SITE = 'sp'; O
 function apply(d, force) {
   const all = d.bookings || [], l = d.lockedRooms || [];   // เห็นเฉพาะผู้ป่วยของแผงตัวเอง · อีกแผงเหลือแค่ห้อง/เตียงที่ไม่ว่าง
   const b = all.filter(x => !x.other && siteOf(x) === SITE), o = all.filter(x => siteOf(x) !== SITE && !isWait(x) && !isRsv(x) && !isOut(x)).map(x => ({id: 'x' + String(x.id).replace(/^x/, ''), room: x.room, bed: x.bed, date: x.date, site: x.site || ''}));
-  if (!force && JSON.stringify([b, l, o]) === JSON.stringify([DATA, LOCKED, OTHER])) return;
-  DATA = b; LOCKED = l; OTHER = o; draw(); roomOpts();
+  const xv = SITE === 'ipd' ? all.filter(x => !x.other && siteOf(x) === 'sp' && !isWait(x) && !isRsv(x) && !isOut(x)) : [];   // ผู้ป่วยใน: เห็นผู้ป่วยตาศุภมิตรด้วย
+  if (!force && JSON.stringify([b, l, o, xv]) === JSON.stringify([DATA, LOCKED, OTHER, XV])) return;
+  DATA = b; LOCKED = l; OTHER = o; XV = xv; draw(); roomOpts();
 }
 async function refresh() {
   $('spin').style.display = 'block';
@@ -1517,26 +1520,27 @@ function dashboard() {
   const by = {}, wait = [], rsv = []; DATA.forEach(b => { if (isWait(b)) wait.push(b); else if (isRsv(b)) rsv.push(b); else if (!isOut(b)) (by[b.room] = by[b.room] || []).push(b); });
   const fin = role === 'finance', rec = role === 'records', ipd = role === 'ipd', adm = role === 'admission' || rec || ipd;
   const btnsOf = b => { const id = esc(b.id); return `${adm ? `<button class="sm ib" onclick="editBooking('${id}')" title="แก้ไข">${ic('edit')}<span>แก้ไข</span></button>` : ''}${fin ? '' : `<button class="sm dc ib" onclick="dischargePatient('${id}')" title="จำหน่ายผู้ป่วย (D/C)">${ic('dc')}<span>D/C</span></button>`}${role === 'ward' ? `<button class="sm pr ib" onclick="printLabel('${id}')" title="พิมพ์ใบติดหน้าห้อง (A5)">${ic('sign')}<span>ป้ายห้อง</span></button>` : ''}${adm && !ipd ? `<button class="sm cx ib" onclick="cancelSurgery('${id}')" title="ยกเลิกผ่าตัด">${ic('cancel')}<span>ยกเลิก</span></button>` : ''}${adm && !rec ? `<button class="sm pr ib" onclick="printMenu('${id}')" title="พิมพ์เอกสาร">${ic('print')}<span>พิมพ์</span></button>` : ''}`; };
+  const xBtns = b => `<button class="sm pr ib" onclick="printMenu('${esc(b.id)}')" title="พิมพ์ป้ายหน้าห้อง / ใบติดหน้าอก">${ic('print')}<span>พิมพ์</span></button>`;   // ผู้ป่วยตาศุภมิตร (ดูอย่างเดียว)
   const card = r => {
     const L = (by[r] || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date) || (a.bed || '').localeCompare(b.bed || '')), lk = LOCKED.includes(r), e = esc(r);
     const lb = fin ? `<span class="lockb ${lk ? 'on' : ''}">${lk ? ic('unlock') : ic('lock')}</span>` : `<button type="button" class="lockb ${lk ? 'on' : ''}" aria-label="ล็อก/ปลดล็อก ${e}" onclick="toggleLock('${e}')">${lk ? ic('unlock') : ic('lock')}</button>`;
     let cls = '', h = '<div class="text-center mt-3 fw-bold text-success">ว่าง</div>';
-    const oc = OTHER.filter(o => o.room === r), ocTx = `${otherTx()}${oc.some(hasBed) ? ` ${oc.length} เตียง` : ''}`;   // ห้องที่อีกแผงใช้อยู่ (ไม่แสดงชื่อ)
+    const X = XV.filter(b => b.room === r), oc = SITE === 'ipd' ? [] : OTHER.filter(o => o.room === r), ocTx = `${otherTx()}${oc.some(hasBed) ? ` ${oc.length} เตียง` : ''}`;   // ห้องที่อีกแผงใช้อยู่ (ไม่แสดงชื่อ)
     if (oc.length) { cls = 'oc'; h = `<div class="text-center mt-2 fw-bold oth">${ic('bed')}<br>ไม่ว่าง<br><small>${ocTx}</small></div>`; }
     if (lk) { cls = 'lk'; h = '<div class="text-center mt-2 fw-bold"><span style="display:block">' + ic('bed') + '</span>ติด Admit<br><small>ผู้ป่วยทั่วไป</small></div>'; }
-    else if (L.length) {
-      cls = 'bk'; const col = 'col' + r.replace(/\W+/g, ''); h = '';
-      if (L.length > 1) h += `<button class="btn btn-sm w-100 mb-2" data-bs-toggle="collapse" data-bs-target="#${col}" style="background:var(--sc);color:var(--on-sc);border:0">${ic('eye')} ดูคนไข้ (${L.length})</button><div class="collapse" id="${col}">`;
-      L.forEach(b => {
-        const bd = b.bed && b.bed !== SOLO && b.bed !== '-' ? `<span class="bed">${esc(b.bed)}</span><br>` : '', id = esc(b.id);
-        const btns = btnsOf(b);
-        h += `<div class="pt">${L.length > 1 ? `<div class="acts btn4">${btns}</div>` : ''}<div style="min-width:0;word-break:break-word">${bd}${b.hn ? `<small class="text-secondary fw-bold">HN: ${esc(b.hn)}</small><br>` : ''}<small class="fw-bold text-primary">${fd(b.date)}</small> | ${esc(b.patient)}${b.age ? ` (${esc(b.age)} ปี)` : ''}</div></div>`;
+    else if (L.length || X.length) {
+      const LL = L.concat(X); cls = L.length ? 'bk' : 'bk xv'; const col = 'col' + r.replace(/\W+/g, ''); h = '';
+      if (LL.length > 1) h += `<button class="btn btn-sm w-100 mb-2" data-bs-toggle="collapse" data-bs-target="#${col}" style="background:var(--sc);color:var(--on-sc);border:0">${ic('eye')} ดูคนไข้ (${LL.length})</button><div class="collapse" id="${col}">`;
+      LL.forEach(b => {
+        const bd = b.bed && b.bed !== SOLO && b.bed !== '-' ? `<span class="bed">${esc(b.bed)}</span><br>` : '', id = esc(b.id), xv = X.includes(b);
+        const btns = xv ? xBtns(b) : btnsOf(b);
+        h += `<div class="pt${xv ? ' xvp' : ''}">${LL.length > 1 ? `<div class="acts btn4">${btns}</div>` : ''}<div style="min-width:0;word-break:break-word">${xv ? '<span class="xv-tag">ตาศุภมิตร</span> ' : ''}${bd}${b.hn ? `<small class="text-secondary fw-bold">HN: ${esc(b.hn)}</small><br>` : ''}<small class="fw-bold text-primary">${fd(b.date)}</small> | ${esc(b.patient)}${b.age ? ` (${esc(b.age)} ปี)` : ''}</div></div>`;
       });
-      if (L.length > 1) h += '</div>';
+      if (LL.length > 1) h += '</div>';
       if (oc.length) h += `<div class="oth-note">${ic('lock')} ${ocTx}</div>`;
     }
     const edc = L.some(b => b.id === EDITF);
-    return `<div class="col"><div class="room ${cls} ${r.includes('VIP') ? 'vip' : WARD_ROOMS.includes(r) ? 'ward' : ''}${edc ? ' editing' : ''}">${lb}${edc ? '<span class="asg-tag ed room-tag">กำลังแก้ไข</span>' : ''}<div class="rh"><b>${esc(roomLabel(r))}</b>${L.length === 1 && !lk ? `<span class="acts btn4">${btnsOf(L[0])}</span>` : ''}</div>${h}</div></div>`;
+    return `<div class="col"><div class="room ${cls} ${r.includes('VIP') ? 'vip' : WARD_ROOMS.includes(r) ? 'ward' : ''}${edc ? ' editing' : ''}">${lb}${edc ? '<span class="asg-tag ed room-tag">กำลังแก้ไข</span>' : ''}<div class="rh"><b>${esc(roomLabel(r))}</b>${L.length + X.length === 1 && !lk ? `<span class="acts btn4">${L.length ? btnsOf(L[0]) : xBtns(X[0])}</span>` : ''}</div>${h}</div></div>`;
   };
   const qs = wait.slice().sort((a, b) => new Date(a.date) - new Date(b.date)).map((p, i) => { const id = esc(p.id);
     const on = p.id === ASSIGN, ed = p.id === EDITF;
@@ -2817,7 +2821,7 @@ const RIC = Object.assign({}, WIC, {   // ไอคอนเวกเตอร�
   dtx: '<path d="M12 3s-6 6.8-6 11a6 6 0 0 0 12 0c0-4.2-6-11-6-11z"/><path d="M9.5 14.5h5M12 12v5"/>',
   noarmL: '<path d="M14 3l7 7M17.5 6.5l-8 8M12 7l5 5M9.5 14.5 5 19M4 20l1-1"/><path d="M3 3l18 18"/>',
   noarmR: '<path d="M14 3l7 7M17.5 6.5l-8 8M12 7l5 5M9.5 14.5 5 19M4 20l1-1"/><path d="M3 3l18 18"/>',
-  o2: '<circle cx="12" cy="12" r="9"/><path d="M10.5 9.2a2.6 2.9 0 1 0 0 5.6 2.6 2.9 0 1 0 0-5.6zM15.2 13.6h2.3l-2.2 2.6h2.4"/>',
+  o2: '<path d="M8.5 8h7v12a1.2 1.2 0 0 1-1.2 1.2H9.7A1.2 1.2 0 0 1 8.5 20z"/><path d="M10 8V5h4v3M12 2.5V5M15 3.5h-3"/><path d="M8.5 12.5h7"/>',   // ถังออกซิเจน
   contact: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.3 14.6a1.5 1.5 0 0 1 2.4-1.8L8 15"/>',
   droplet: '<path d="M4 9c3-1.3 5-2 8-2s5 .7 8 2v4c0 3-4 5.5-8 5.5S4 16 4 13z"/><path d="M4 10.5H2M20 10.5h2M8 11h8M8 14h8"/>',
   airborne: '<path d="M3 8h10.5a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h6"/>',
@@ -2833,8 +2837,8 @@ const RIC = Object.assign({}, WIC, {   // ไอคอนเวกเตอร�
 const RISKS = [   // [รหัส, ชื่อเต็ม (ฟอร์ม/จอพยาบาล), ชื่อสั้น (ป้ายหน้าห้อง), สี, กลุ่ม, เฉพาะแผง]
   ['norub', 'ห้ามขยี้ตา', 'ห้ามขยี้ตา', '#d93025', 'หลังผ่าตัดตา', 'sp'],
   ['nowater', 'ห้ามน้ำเข้าตา', 'ห้ามน้ำเข้าตา', '#1e6fd9', 'หลังผ่าตัดตา', 'sp'],
-  ['shield', 'ครอบตาขณะนอน', 'ครอบตาขณะนอน', '#2e8b57', 'หลังผ่าตัดตา', 'sp'],
-  ['nobend', 'ห้ามก้ม/ยกของหนัก', 'ห้ามก้ม/ยกของหนัก', '#e08a00', 'หลังผ่าตัดตา', 'sp'],
+  ['shield', 'ครอบตาขณะนอน', 'ครอบตาตอนนอน', '#2e8b57', 'หลังผ่าตัดตา', 'sp'],
+  ['nobend', 'ห้ามก้ม/ยกของหนัก', 'ห้ามก้ม/ยกหนัก', '#e08a00', 'หลังผ่าตัดตา', 'sp'],
   ['cane', 'ลุกช้าๆ มีผู้ช่วย', 'ลุกช้าๆ มีผู้ช่วย', '#2e8b57', 'หลังผ่าตัดตา', 'sp'],
   ['fall', 'เสี่ยงพลัดตกหกล้ม', 'เสี่ยงพลัดตก', '#d93025', 'ความเสี่ยงทั่วไป'],
   ['bedsore', 'เสี่ยงแผลกดทับ · พลิกตัวทุก 2 ชม.', 'แผลกดทับ', '#7b3fe4', 'ความเสี่ยงทั่วไป'],
@@ -2918,7 +2922,7 @@ const ND_SLIDES = [   // [ไอคอน, หัวข้อ, รายละ�
 const ND_BG = ['linear-gradient(160deg,var(--d),var(--m))', 'linear-gradient(160deg,#1d4ed8,#3b82f6)', 'linear-gradient(160deg,#b91c1c,#ef4444)', 'linear-gradient(160deg,#b45309,#f59e0b)'];
 let ND = null, ND_T = null, ND_PG = 0, ND_POST = [];
 const ndDays = b => Math.max(1, Math.round((new Date(today()) - new Date(b.date)) / 864e5) + 1);
-const ndList = () => active().slice().sort((a, b) => ((ROOM_ORD[a.room] || ['', 9e3])[1] - (ROOM_ORD[b.room] || ['', 9e3])[1]) || (a.bed || '').localeCompare(b.bed || '', 'th', {numeric: true}));
+const ndList = () => active().concat(XV).sort((a, b) => ((ROOM_ORD[a.room] || ['', 9e3])[1] - (ROOM_ORD[b.room] || ['', 9e3])[1]) || (a.bed || '').localeCompare(b.bed || '', 'th', {numeric: true}));
 function ndBoard() {
   const L = ndList(), per = 8, pages = Math.max(1, Math.ceil(L.length / per)); ND_PG %= pages;
   const P = L.slice(ND_PG * per, ND_PG * per + per), cnt = f => L.filter(f).length, has = (b, ks) => riskOf(b).some(r => ks.includes(r.k));
@@ -2927,8 +2931,8 @@ function ndBoard() {
     + chip('NPO', cnt(b => has(b, ['npo'])), '#e08a00', 'npo') + chip('แยกโรค', cnt(b => has(b, ['contact', 'droplet', 'airborne', 'neutro'])), '#1d4ed8', 'droplet')
     + chip('รับใหม่', cnt(b => b.date === today()), '#7b3fe4', 'cal');
   const rows = P.map(b => { const R = riskOf(b);
-    return `<tr class="${b.allergy ? 'al' : ''}"><td class="rm"><b>${esc(roomLabel(b.room))}</b>${hasBed(b) ? `<span>${esc(b.bed)}</span>` : ''}</td>
-      <td class="nm"><b>${b.hideName ? 'ไม่แสดงชื่อ' : esc(maskName(b.patient))}</b><span>${esc(docPub(b.surgeon)) || '-'}</span></td>
+    return `<tr class="${b.allergy ? 'al' : ''}"><td class="rm"><b>${esc(roomLabel(b.room))}</b>${hasBed(b) ? `<span>${esc(b.bed)}</span>` : ''}${XV.includes(b) ? '<i class="xv">ตาศุภมิตร</i>' : ''}</td>
+      <td class="nm"><b>${b.hideName ? 'ไม่แสดงชื่อ' : esc(maskName(b.patient))}</b><span>${esc(docMask(b.surgeon))}</span></td>
       <td class="dy"><b>${ndDays(b)}</b><span>วัน</span></td>
       <td class="ft">${b.diet ? `<b>${esc(b.diet === '-' ? 'อาหารพิเศษ' : b.diet)}</b>` : '<span>ปกติ</span>'}</td>
       <td><div class="ws">${b.allergy ? `<span class="alp">${rSvg('pill', '24px', '#fff', 2)}แพ้ยา: ${esc(b.allergy)}</span>` : ''}${R.map(r => `<span class="ri" style="background:${r.c}" title="${esc(r.full)}">${rSvg(r.k, '26px', '#fff')}</span>`).join('')}${!b.allergy && !R.length ? '<span class="nil">–</span>' : ''}</div></td></tr>`; }).join('');
@@ -2965,7 +2969,7 @@ function ndHtml() {
 table{width:100%;border-collapse:separate;border-spacing:0 7px}th{font:700 20px Sarabun;color:#56606a;text-align:left;padding:2px 14px;white-space:nowrap}
 td{background:#fff;padding:6px 14px;vertical-align:middle;height:72px}td:first-child{border-radius:14px 0 0 14px;border-left:8px solid var(--m)}td:last-child{border-radius:0 14px 14px 0}
 tr.al td:first-child{border-left-color:#d93025}
-.rm{width:240px}.rm b{font:800 27px Prompt,sans-serif;color:var(--d);display:block;line-height:1.4;white-space:nowrap}.rm span{font:700 19px Sarabun;color:#5b6570}
+.rm{width:240px}.rm b{font:800 27px Prompt,sans-serif;color:var(--d);display:block;line-height:1.4;white-space:nowrap}.rm span{font:700 19px Sarabun;color:#5b6570}.rm i.xv{display:inline-block;margin-left:8px;font:800 15px Sarabun;font-style:normal;color:#fff;background:#6C3CE1;border-radius:6px;padding:0 8px;vertical-align:2px}
 .nm b{font:700 26px Sarabun;color:#14202a;display:block;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}.nm span{font:600 18px Sarabun;color:#6b7580}
 .dy{width:84px;text-align:center}.dy b{font:800 30px Prompt,sans-serif;color:var(--d);display:block;line-height:1}.dy span{font:600 16px Sarabun;color:#6b7580}
 .ft{width:200px;font:600 20px Sarabun;line-height:1.4}.ft b{color:#b45309}.ft span{color:#6b7580}
@@ -3038,32 +3042,34 @@ function maskName(p) {
 }
 const docPub = s => String(s || '').replace(/\s*ว\.?\s*\d+\s*$/, '').trim();   // เอกสารที่ผู้ป่วยถือ: ตัดเลขใบประกอบวิชาชีพ (ว.xxxxx) ออก
 const maskHN = h => { h = String(h || '').trim(); return !h ? '-' : '•••' + h.slice(h.length > 4 ? -4 : -2); };
-function doorHtml(b) {   // ทั้งสองแผง: แถบแพ้ยา + ไอคอนเฉพาะความเสี่ยงที่เลือก
+const docMask = s => { const d = docPub(s); return d && d !== '-' ? maskName(d) : '-'; };   // แพทย์: ชื่อ + อักษรต้นนามสกุล เหมือนผู้ป่วย
+function doorHtml(b) {   // ทั้งสองแผง: แถบแพ้ยา + ไอคอนเฉพาะความเสี่ยงที่เลือก · ตัวอักษรใหญ่ อ่านจากหน้าห้องได้
   const ipd = siteOf(b) === 'ipd', R = riskOf(b), n = R.length, cols = n <= 2 ? Math.max(n, 1) : n <= 4 ? 2 : n <= 6 ? 3 : 4, rows = Math.max(1, Math.ceil(n / cols));
-  const isz = rows > 2 ? '9mm' : n > 4 ? '11mm' : '14mm', tfz = rows > 2 ? '8pt' : '10pt';
-  const tile = (k, v, fz, hot) => `<div style="flex:1;background:${hot ? '#FFF4E5' : '#fff'};border:${hot ? '.7mm solid #E08A00' : '.4mm solid #c9d3e3'};border-radius:3mm;padding:1.5mm 3.5mm;min-width:0;display:flex;flex-direction:column;justify-content:center"><div style="font-size:11pt;line-height:1.4;color:${hot ? '#8a4b00' : '#5f6368'};font-weight:${hot ? 700 : 400}">${k}</div><div style="font-size:${fz};font-weight:700;line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:${hot ? '#7a3500' : 'inherit'}">${v}</div></div>`;
-  const dt = String(b.diet || '').trim(), dv = !dt ? 'อาหารปกติ' : dt === '-' ? 'อาหารพิเศษ' : dt;
+  const isz = rows > 2 ? '9mm' : n > 4 ? '11.5mm' : '15mm', tfz = rows > 2 ? '9.5pt' : n > 4 ? '11pt' : '13pt';
+  const tile = (k, v, fz, hot) => `<div style="flex:1;background:${hot ? '#FFF4E5' : '#fff'};border:${hot ? '.7mm solid #E08A00' : '.4mm solid #c9d3e3'};border-radius:3mm;padding:1mm 3.5mm;min-width:0;display:flex;flex-direction:column;justify-content:center"><div style="font-size:12pt;line-height:1.35;color:${hot ? '#8a4b00' : '#5f6368'};font-weight:${hot ? 700 : 600}">${k}</div><div style="font-size:${fz};font-weight:800;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:${hot ? '#7a3500' : 'inherit'}">${v}</div></div>`;
+  const dt = String(b.diet || '').trim(), dv = !dt ? 'อาหารปกติ' : dt === '-' ? 'อาหารพิเศษ' : dt, dm = docMask(b.surgeon);
+  const adm = `<span style="display:inline-flex;align-items:center;gap:1.5mm;border:.5mm solid #0f1b33;border-radius:2mm;padding:0 2.5mm;font-weight:800">Admit ${thDate(b.date)}</span>`;
   const who = b.hideName
-    ? `<div style="display:flex;align-items:center;gap:3mm;font-size:25pt;font-weight:800;line-height:1.5"><svg viewBox="0 0 24 24" style="width:10mm;height:10mm;flex:none" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${IC.lock}</svg>ไม่แสดงชื่อผู้ป่วย</div><div style="font-size:12pt;font-weight:600;color:#43474e;line-height:1.5">ผู้ป่วยขอความเป็นส่วนตัว · สอบถามที่เคาน์เตอร์พยาบาล</div>`
-    : `<div style="font-size:30pt;font-weight:800;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(maskName(b.patient))}</div><div style="font-size:13pt;font-weight:600;color:#43474e;letter-spacing:.5pt;line-height:1.4">HN ${esc(maskHN(b.hn))}</div>`;
+    ? `<div style="display:flex;align-items:center;gap:3mm;font-size:28pt;font-weight:800;line-height:1.45"><svg viewBox="0 0 24 24" style="width:11mm;height:11mm;flex:none" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${IC.lock}</svg>ไม่แสดงชื่อผู้ป่วย</div><div style="font-size:15pt;font-weight:600;color:#43474e;line-height:1.5;display:flex;gap:3mm;align-items:center;flex-wrap:wrap">${adm}<span>ขอความเป็นส่วนตัว</span></div>`
+    : `<div style="font-size:36pt;font-weight:800;line-height:1.42;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(maskName(b.patient))}</div><div style="font-size:15pt;font-weight:700;color:#2b3040;line-height:1.5;display:flex;gap:4mm;align-items:center;flex-wrap:wrap"><span>HN ${esc(maskHN(b.hn))}</span>${adm}</div>`;
   const al = b.allergy
-    ? `<div style="margin:0 6mm 2.5mm;background:#d93025;color:#fff;border-radius:3mm;display:flex;align-items:center;gap:3.5mm;padding:1.8mm 4mm;flex:none">${rSvg('pill', '12mm', '#fff', 2)}<div style="min-width:0"><div style="font-size:11.5pt;font-weight:700;letter-spacing:.3pt;line-height:1.4">แพ้ยา · DRUG ALLERGY</div><div style="font-size:20pt;font-weight:800;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.allergy)}</div></div></div>`
-    : `<div style="margin:0 6mm 2.5mm;border:.4mm dashed #9aa3b2;border-radius:3mm;padding:.8mm 4mm;font-size:12pt;font-weight:600;line-height:1.6;color:#5f6368;flex:none">ไม่มีประวัติแพ้ยา</div>`;
-  const grid = n ? R.map(r => `<div style="background:${r.c};border-radius:2.5mm;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;padding:1mm .8mm;min-width:0">${rSvg(r.k, isz, '#fff')}<div style="font-size:${tfz};font-weight:700;line-height:1.45;text-align:center;overflow-wrap:anywhere">${esc(r.short)}</div></div>`).join('')
-    : `<div style="border:.4mm dashed #c9d3e3;border-radius:3mm;display:flex;align-items:center;justify-content:center;font-size:12pt;color:#5f6368">ไม่มีข้อควรระวังเพิ่มเติม</div>`;
+    ? `<div style="margin:0 6mm 2.5mm;background:#d93025;color:#fff;border-radius:3mm;display:flex;align-items:center;gap:3.5mm;padding:1.2mm 4mm;flex:none">${rSvg('pill', '13mm', '#fff', 2)}<div style="min-width:0"><div style="font-size:12.5pt;font-weight:700;letter-spacing:.3pt;line-height:1.35">แพ้ยา · DRUG ALLERGY</div><div style="font-size:25pt;font-weight:800;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.allergy)}</div></div></div>`
+    : `<div style="margin:0 6mm 2.5mm;border:.4mm dashed #9aa3b2;border-radius:3mm;padding:.6mm 4mm;font-size:14pt;font-weight:700;line-height:1.5;color:#5f6368;flex:none">ไม่มีประวัติแพ้ยา</div>`;
+  const grid = n ? R.map(r => `<div style="background:${r.c};border-radius:2.5mm;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6mm;padding:.8mm .8mm;min-width:0;min-height:0;overflow:hidden">${rSvg(r.k, isz, '#fff', 2)}<div style="font-size:${tfz};font-weight:800;line-height:1.4;text-align:center;overflow-wrap:anywhere">${esc(r.short)}</div></div>`).join('')
+    : `<div style="border:.4mm dashed #c9d3e3;border-radius:3mm;display:flex;align-items:center;justify-content:center;font-size:14pt;font-weight:600;color:#5f6368">ไม่มีข้อควรระวังเพิ่มเติม</div>`;
   return `<div style="width:194mm;height:130mm;box-sizing:border-box;display:flex;flex-direction:column;font-family:Sarabun,sans-serif;color:#0f1b33;background:#fff;overflow:hidden">
-    <div style="display:flex;height:24mm;flex:none;border-bottom:.4mm solid #d0d5dd">
-      <div style="width:26mm;display:flex;align-items:center;justify-content:center"><img src="${LOGO}" style="width:19mm;height:19mm;border-radius:3mm;object-fit:cover"></div>
-      <div style="flex:1;display:flex;align-items:center;padding:0 4mm 0 1mm;font-size:38pt;font-weight:800;letter-spacing:.5pt;line-height:1.45;white-space:nowrap;overflow:hidden">ห้อง ${esc(roomName(b.room))}</div>
-      ${hasBed(b) ? `<div style="width:40mm;display:flex;flex-direction:column;align-items:center;justify-content:center;background:${ipd ? '#0E7C7B' : '#f5c04a'};color:${ipd ? '#fff' : '#0f1b33'};font-weight:800;text-align:center"><div style="font-size:12pt;font-weight:600;line-height:1.4">เตียง</div><div style="font-size:25pt;line-height:1.2">${esc(b.bed.replace('เตียง ', ''))}</div></div>` : ''}
+    <div style="display:flex;height:23mm;flex:none;border-bottom:.4mm solid #d0d5dd">
+      <div style="width:25mm;display:flex;align-items:center;justify-content:center"><img src="${LOGO}" style="width:18mm;height:18mm;border-radius:3mm;object-fit:cover"></div>
+      <div style="flex:1;display:flex;align-items:center;padding:0 4mm 0 1mm;font-size:40pt;font-weight:800;letter-spacing:.5pt;line-height:1.4;white-space:nowrap;overflow:hidden">ห้อง ${esc(roomName(b.room))}</div>
+      ${hasBed(b) ? `<div style="width:40mm;display:flex;flex-direction:column;align-items:center;justify-content:center;background:${ipd ? '#0E7C7B' : '#f5c04a'};color:${ipd ? '#fff' : '#0f1b33'};font-weight:800;text-align:center"><div style="font-size:13pt;font-weight:700;line-height:1.35">เตียง</div><div style="font-size:28pt;line-height:1.2">${esc(b.bed.replace('เตียง ', ''))}</div></div>` : ''}
     </div>
-    <div style="padding:1.5mm 6mm 1.5mm;flex:none">${who}</div>${al}
-    <div style="flex:1;display:flex;gap:4mm;padding:0 6mm 5mm;min-height:0">
-      <div style="width:72mm;flex:none;display:flex;flex-direction:column;gap:2.5mm">${tile('อาหาร', esc(dv), dv.length > 18 ? '14pt' : '18pt', !!dt)}${tile('แพทย์เจ้าของไข้', esc(docPub(b.surgeon)) || '-', '15pt')}</div>
-      <div style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);gap:2mm">${grid}</div>
+    <div style="padding:1mm 6mm 1.5mm;flex:none">${who}</div>${al}
+    <div style="flex:1;display:flex;gap:4mm;padding:0 6mm 4.5mm;min-height:0">
+      <div style="width:80mm;flex:none;display:flex;flex-direction:column;gap:2.5mm">${tile('อาหาร', esc(dv), dv.length > 16 ? '16pt' : '22pt', !!dt)}${tile('แพทย์เจ้าของไข้', esc(dm), dm.length > 18 ? '17pt' : '21pt')}</div>
+      <div style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},minmax(0,1fr));gap:2mm">${grid}</div>
     </div></div>`;
 }
-function printLabel(id) { const b = DATA.find(x => x.id === id); if (b) printArea(doorHtml(b), 'A5 landscape'); }
+function printLabel(id) { const b = findB(id); if (b) printArea(doorHtml(b), 'A5 landscape'); }
 // ใบติดหน้าอกคนไข้ 8×5 ซม. — ขาว-ดำล้วนสำหรับเครื่องพิมพ์ความร้อน · ชื่อ-นามสกุลเต็ม (ใช้ยืนยันตัว) + HN 4 ตัวท้าย ไม่แสดงอายุ/สิทธิ์
 // QR เก็บ HN เต็มไว้ให้เจ้าหน้าที่สแกนยืนยันตัวผู้ป่วย · ติ๊ก "ไม่แสดงชื่อ" มีผลเฉพาะป้ายหน้าห้อง
 function chestHtml(b) {
@@ -3084,7 +3090,7 @@ function chestHtml(b) {
     </div>
   </div>`;
 }
-function printChest(id) { const b = DATA.find(x => x.id === id); if (b) printArea(chestHtml(b), '80mm 50mm'); }
+function printChest(id) { const b = findB(id); if (b) printArea(chestHtml(b), '80mm 50mm'); }
 // ใบรายการรับคืนเงิน (ยกเลิกผ่าตัด) — ผู้ป่วย/ญาติลงชื่อรับเงินคืน
 function printRefund(id) {
   if (role === 'records') return;
@@ -3100,7 +3106,7 @@ function bookingSlip(b) {            // แปลงรายการจอง�
 }
 function printBookingOf(id) { const b = DATA.find(x => x.id === id); if (b) printReceipt(bookingSlip(b)); }
 function printMenu(id) {
-  const b = DATA.find(x => x.id === id); if (!b) return;
+  const b = findB(id); if (!b) return;
   let pick = null; const i = esc(id), bed = b.bed && b.bed !== SOLO && b.bed !== '-' ? ` (${esc(b.bed)})` : '';
   Swal.fire({
     title: `${ic('print')} เลือกเอกสารที่ต้องการพิมพ์`, showConfirmButton: false, showCloseButton: true, customClass: {popup: 'rounded-4'},

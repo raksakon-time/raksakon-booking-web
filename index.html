@@ -293,6 +293,7 @@ body.ipd .form-fold{background:#0E7C7B!important}
 .bb-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.bbt{border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 18px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:8px}.bbt small{font-weight:500;color:var(--muted)}.bbt.on{background:var(--pu);border-color:var(--pu);color:#fff}.bbt.on small{color:#ffffffcc}.bbt.ipd.on{background:#0E7C7B;border-color:#0E7C7B}
 .xv-tag{display:inline-block;font-size:.7rem;font-weight:800;color:#fff;background:#6C3CE1;border-radius:6px;padding:0 7px;line-height:1.6}.room.xv{background:#F6F2FF!important;border-color:#cbb8f5!important}.pt.xvp{background:#F6F2FF;border-radius:8px;padding:4px 6px}
 .rel-f{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.9rem}.rel-f select{width:auto;padding-right:1.8rem}.relc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:150px}.relc .rel-lb{white-space:nowrap;font-size:.85rem;margin:0}.relc .rel-n{width:auto;padding:.1rem 1.6rem .1rem .4rem}.relc .rel-pr{display:none}.relc.saving{opacity:.55;pointer-events:none}@media print{#rep .tbl .relc .rel-lb,#rep .tbl .relc .rel-n{display:none!important}#rep .tbl .relc .rel-pr{display:inline;font-weight:700}}
+.bb-kind.ticker{background:#E8F6F5;color:#0E7C7B}.bb-thumb.tick{display:flex;align-items:center;justify-content:center;background:#F3F0FC;color:#6C3CE1}.bb-thumb.tick svg{width:34px;height:34px}
 body{background:var(--lav)!important;color:var(--ink)}
 #main::before,#rep::before{background:linear-gradient(160deg,#5B2ED6 0%,#7C4DFF 55%,#A383FF 100%)!important;height:230px!important;border-radius:0 0 36px 36px!important}
 .appbar{background:transparent!important;box-shadow:none!important}
@@ -628,6 +629,7 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
   <div class="d-flex gap-2 flex-wrap align-items-center mb-3">
     <button class="btn btn-primary" id="bbAddRoom" onclick="bbEdit(null,'room')"><i data-ic="bed"></i> เพิ่มห้องพัก</button>
     <button class="btn btn-outline-primary" onclick="bbEdit(null,'poster')"><i data-ic="screen"></i> เพิ่มโปสเตอร์ / โฆษณา</button>
+    <button class="btn btn-outline-primary" onclick="bbEdit(null,'ticker')"><i data-ic="megaphone"></i> เพิ่มข้อความแถบวิ่ง</button>
     <span id="bbSum" class="ms-auto text-secondary small"></span>
   </div>
   <div class="bb-help small text-secondary mb-3" id="bbHelp">ภาพวนบนจอลูกค้าตามลำดับด้านล่าง (กด ▲▼ เพื่อสลับ) · จอลูกค้าอัปเดตเองภายใน 5 นาที · ห้องพักที่ "ผูก" กับประเภทห้อง จะแสดงเป็นรูปห้องที่ท่านจองตอนชำระเงิน</div>
@@ -1058,6 +1060,8 @@ function cdSet(html, kf = '') {
 // ----- รายการบิลบอร์ด (จากหน้าจัดการของผู้ดูแลระบบ) -----
 const bbToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const bbShowing = (b, t = bbToday()) => b.active && (b.images || []).length && (!b.start || b.start <= t) && (!b.end || b.end >= t);
+const tkShowing = (b, t = bbToday()) => b.kind === 'ticker' && b.active && !!b.title && (!b.start || b.start <= t) && (!b.end || b.end >= t);   // ข้อความแถบวิ่ง (ไม่มีภาพ)
+const bbLive = b => b.kind === 'ticker' ? tkShowing(b) : bbShowing(b);
 const bbSlide = b => b.kind === 'poster' ? {poster: true, img: 'bb:' + b.images[0], sec: b.sec}
   : {no: b.no || '', name: b.title, bld: b.bld, en: b.en, price: b.price, priceNote: b.priceNote, img: 'bb:' + b.images[0], th: b.images.slice(1).map(x => 'bb:' + x), am: b.am || [], sec: b.sec, roomType: b.roomType};
 async function cdLoadList() {   // โหลดรายการ + รูปที่ต้องใช้ · คืนค่า true ถ้ามีการเปลี่ยนแปลง
@@ -1183,7 +1187,7 @@ const bbErr = e => { const m = (e && e.message) || String(e); return /auth\/driv
 function bbStatus(b) {
   const t = bbToday();
   if (!b.active) return ['off', 'ปิดอยู่'];
-  if (!(b.images || []).length) return ['warn', 'ยังไม่มีภาพ'];
+  if (b.kind !== 'ticker' && !(b.images || []).length) return ['warn', 'ยังไม่มีภาพ'];
   if (b.start && b.start > t) return ['wait', `เริ่ม ${bbThaiDate(b.start)}`];
   if (b.end && b.end < t) return ['off', 'หมดเวลาแสดง'];
   return ['on', 'กำลังแสดง'];
@@ -1198,7 +1202,7 @@ async function bbLoad() {
   catch (e) { $('bbList').innerHTML = ''; msg('error', 'โหลดบิลบอร์ดไม่สำเร็จ', e.message || String(e)); }
 }
 function bbRender() {
-  const L = $('bbList'), V = bbView(), live = V.filter(b => bbShowing(b)).length;
+  const L = $('bbList'), V = bbView(), live = V.filter(bbLive).length;
   $('bbSum').textContent = V.length ? `ทั้งหมด ${V.length} รายการ · กำลังแสดงบนจอ ${live} รายการ` : '';
   if (!V.length) {
     if (BB_SITE === 'ipd') { L.innerHTML = `<div class="bb-empty"><div class="fs-5 fw-semibold mb-1">ยังไม่มีโปสเตอร์สำหรับจอพยาบาล ผู้ป่วยในรักษ์สกล</div><div class="text-secondary mb-3">ระหว่างนี้จอพยาบาลแสดงสไลด์คำแนะนำในตัว (เวลาเยี่ยม · ล้างมือ · ป้องกันพลัดตก · กดกริ่ง)</div><button class="btn btn-primary" onclick="bbEdit(null,'poster')">${ic('upload')} เพิ่มโปสเตอร์</button></div>`; return; }
@@ -1208,13 +1212,13 @@ function bbRender() {
   }
   L.innerHTML = V.map((b, vi) => { const i = BB.indexOf(b);
     const [st, stTxt] = bbStatus(b), room = b.kind === 'room';
-    const meta = [room ? (b.price ? `${esc(b.price)} บาท/คืน` : 'ไม่ต้องชำระส่วนเกิน') : '', `แสดง ${b.sec} วินาที`,
+    const meta = [room ? (b.price ? `${esc(b.price)} บาท/คืน` : 'ไม่ต้องชำระส่วนเกิน') : '', b.kind === 'ticker' ? 'แถบวิ่งล่างจอพยาบาล' : `แสดง ${b.sec} วินาที`,
       b.start || b.end ? `${bbThaiDate(b.start) || 'ตอนนี้'} – ${bbThaiDate(b.end) || 'ไม่กำหนด'}` : 'แสดงทุกวัน',
       room && b.roomType ? `ผูกกับ: ${esc((BB_TYPES.find(x => x[0] === b.roomType) || ['', ''])[1].replace(/ \(.*/, ''))}` : ''].filter(Boolean).join(' · ');
     return `<div class="bb-item${st === 'on' ? '' : ' dim'}">
       <div class="bb-ord"><button class="btn btn-sm btn-light" onclick="bbMove(${i},-1)" ${vi ? '' : 'disabled'} aria-label="เลื่อนขึ้น">▲</button><b>${vi + 1}</b><button class="btn btn-sm btn-light" onclick="bbMove(${i},1)" ${vi < V.length - 1 ? '' : 'disabled'} aria-label="เลื่อนลง">▼</button></div>
-      <div class="bb-thumb${room ? '' : ' poster'}">${b.images && b.images[0] ? `<img data-fid="${esc(b.images[0])}" alt="">` : `<span>ไม่มีภาพ</span>`}</div>
-      <div class="bb-info"><div class="d-flex align-items-center gap-2 flex-wrap"><span class="bb-kind ${b.kind}">${room ? 'ห้องพัก' : 'โปสเตอร์ / โฆษณา'}</span><b class="fs-6">${room && b.no ? esc(b.no) + ' · ' : ''}${esc(b.title) || '(ไม่มีชื่อ)'}</b><span class="bb-st ${st}">${stTxt}</span></div>
+      ${b.kind === 'ticker' ? `<div class="bb-thumb tick">${ic('megaphone')}</div>` : ''}<div class="bb-thumb${room ? '' : ' poster'}"${b.kind === 'ticker' ? ' style="display:none"' : ''}>${b.images && b.images[0] ? `<img data-fid="${esc(b.images[0])}" alt="">` : `<span>ไม่มีภาพ</span>`}</div>
+      <div class="bb-info"><div class="d-flex align-items-center gap-2 flex-wrap"><span class="bb-kind ${b.kind}">${room ? 'ห้องพัก' : b.kind === 'ticker' ? 'ข้อความแถบวิ่ง' : 'โปสเตอร์ / โฆษณา'}</span><b class="fs-6">${room && b.no ? esc(b.no) + ' · ' : ''}${esc(b.title) || '(ไม่มีชื่อ)'}</b><span class="bb-st ${st}">${stTxt}</span></div>
         <small class="text-secondary d-block mt-1">${meta}</small>${room ? `<small class="text-secondary d-block">${(b.images || []).length} ภาพ · ${(b.am || []).map(a => esc(a[1])).join(', ')}</small>` : ''}</div>
       <div class="bb-act"><div class="form-check form-switch m-0" title="เปิด/ปิดการแสดง"><input class="form-check-input" type="checkbox" role="switch" ${b.active ? 'checked' : ''} onchange="bbToggle(${i},this)" aria-label="แสดงบนจอลูกค้า"></div>
         <button class="btn btn-sm btn-outline-primary" onclick="bbEdit(${i})">${ic('edit')} แก้ไข</button><button class="btn btn-sm btn-outline-danger" onclick="bbDel(${i})">${ic('trash')} ลบ</button></div></div>`;
@@ -1260,7 +1264,27 @@ function bbResize(file, maxW, maxH) {   // ย่อภาพก่อนอั�
     rd.readAsDataURL(file);
   });
 }
+// ข้อความแถบวิ่งจอพยาบาล (ผู้ดูแลระบบพิมพ์เอง · แยกตามบอร์ด · ตั้งวันเริ่ม/สิ้นสุดได้)
+function bbEditTick(i) {
+  const old = i == null ? null : BB[i], b = old ? {...old} : {kind: 'ticker', site: BB_SITE === 'ipd' ? 'ipd' : '', active: true, sec: 9, title: '', start: '', end: '', images: []};
+  const html = `<div class="text-start"><label class="form-label small fw-semibold mb-1" for="tkMsg">ข้อความ * <span class="text-secondary fw-normal">(สูงสุด 120 ตัวอักษร · วิ่งต่อกันที่แถบล่างของจอพยาบาล)</span></label>
+    <textarea id="tkMsg" class="form-control" rows="2" maxlength="120" placeholder="เช่น ประชุมส่งเวร 15:00 น. ห้องประชุมชั้น 2">${esc(b.title)}</textarea><div class="small text-secondary text-end"><span id="tkN">${(b.title || '').length}</span>/120</div>
+    <div class="row g-2 mt-1"><div class="col-6"><label class="form-label small fw-semibold mb-1" for="tkStart">เริ่มแสดง (ว่าง = ทันที)</label><input id="tkStart" type="date" class="form-control" value="${esc(b.start)}"></div>
+    <div class="col-6"><label class="form-label small fw-semibold mb-1" for="tkEnd">สิ้นสุด (ว่าง = ไม่กำหนด)</label><input id="tkEnd" type="date" class="form-control" value="${esc(b.end)}"></div>
+    <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="tkActive" ${b.active ? 'checked' : ''}><label class="form-check-label" for="tkActive">แสดงบนจอพยาบาล</label></div></div></div>
+    <div class="small text-secondary mt-2">บอร์ด: <b>${siteOf(b) === 'ipd' ? 'ผู้ป่วยในรักษ์สกล' : 'ตาศุภมิตร'}</b> · ถ้าไม่มีข้อความที่เปิดอยู่ จอจะวนคำแนะนำจากระบบแทน</div></div>`;
+  Swal.fire({title: `${ic('megaphone')} ${old ? 'แก้ไข' : 'เพิ่ม'}ข้อความแถบวิ่ง`, html, width: 640, showCancelButton: true, allowOutsideClick: false,
+    confirmButtonText: `${ic('save')} บันทึก`, cancelButtonText: 'ยกเลิก', confirmButtonColor: '#6C3CE1', cancelButtonColor: '#8E88A6', customClass: {popup: 'rounded-4'},
+    didOpen: pop => { const t = pop.querySelector('#tkMsg'); t.oninput = () => { pop.querySelector('#tkN').textContent = t.value.length; }; t.focus(); },
+    preConfirm: async () => {
+      const pop = Swal.getPopup(), it = {...b, title: pop.querySelector('#tkMsg').value.replace(/\s+/g, ' ').trim(), start: pop.querySelector('#tkStart').value, end: pop.querySelector('#tkEnd').value, active: pop.querySelector('#tkActive').checked, images: []};
+      if (!it.title) { Swal.showValidationMessage('กรุณาพิมพ์ข้อความ'); return false; }
+      if (it.start && it.end && it.end < it.start) { Swal.showValidationMessage('วันสิ้นสุดต้องไม่ก่อนวันเริ่มแสดง'); return false; }
+      try { BB = await gas('bbSave', ADMIN_PIN, it); return true; } catch (e) { Swal.showValidationMessage('บันทึกไม่สำเร็จ: ' + (e.message || e)); return false; }
+    }}).then(r => { if (r.isConfirmed) { bbRender(); toast('บันทึกข้อความแล้ว · จอพยาบาลอัปเดตภายใน 5 นาที'); } });
+}
 function bbEdit(i, kind) {
+  if ((i == null ? kind : BB[i].kind) === 'ticker') return bbEditTick(i);
   const old = i == null ? null : BB[i], k = old ? old.kind : kind, room = k === 'room';
   const b = old ? {...old} : {kind: k, site: BB_SITE === 'ipd' ? 'ipd' : '', active: true, sec: room ? 9 : 12, title: '', no: '', bld: '', en: '', price: '', priceNote: room ? 'รวมค่าอาหารและค่าการพยาบาลแล้ว' : '', am: room ? BB_AM.slice(0, 6) : [], images: [], roomType: '', start: '', end: ''};
   const fresh = new Set(), slots = room ? ['รูปหลัก (ภาพใหญ่)', 'รูปย่อ 1', 'รูปย่อ 2', 'รูปย่อ 3'] : [siteOf(b) === 'ipd' ? 'ภาพโปสเตอร์ (แนวตั้ง เช่น 1080×1600 พอดีจอพยาบาลที่สุด)' : 'ภาพโปสเตอร์ (แนวตั้ง 1080×1920 พอดีจอที่สุด)'];
@@ -2916,6 +2940,9 @@ const RIC = Object.assign({}, WIC, {   // ไอคอนเวกเตอร�
   cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M10 15l1.6 1.6L15 13"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>'
 });
+IC.megaphone = '<path d="M3 10.5v3a1 1 0 0 0 1 1h2.5L12 19V5L6.5 9.5H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4M18.3 6a8.5 8.5 0 0 1 0 12"/>';
+IC.bulb = '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/>';
+RIC.megaphone = IC.megaphone; RIC.bulb = IC.bulb;
 const RISKS = [   // [รหัส, ชื่อเต็ม (ฟอร์ม/จอพยาบาล), ชื่อสั้น (ป้ายหน้าห้อง), สี, กลุ่ม, เฉพาะแผง]
   ['norub', 'ห้ามขยี้ตา', 'ห้ามขยี้ตา', '#d93025', 'หลังผ่าตัดตา', 'sp'],
   ['nowater', 'ห้ามน้ำเข้าตา', 'ห้ามน้ำเข้าตา', '#1e6fd9', 'หลังผ่าตัดตา', 'sp'],
@@ -3003,6 +3030,13 @@ const ND_SLIDES = [   // [ไอคอน, หัวข้อ, รายละ�
   ['fall', 'ป้องกันพลัดตกหกล้ม', 'ยกไม้กั้นเตียงทุกครั้ง · ลุกจากเตียงให้เรียกพยาบาล'],
   ['bell', 'มีอาการผิดปกติ', 'กดกริ่งเรียกพยาบาลได้ตลอด 24 ชั่วโมง']];
 const ND_BG = ['linear-gradient(160deg,var(--d),var(--m))', 'linear-gradient(160deg,#1d4ed8,#3b82f6)', 'linear-gradient(160deg,#b91c1c,#ef4444)', 'linear-gradient(160deg,#b45309,#f59e0b)'];
+// แถบวิ่งล่างจอ: ข้อความที่ผู้ดูแลระบบพิมพ์ (บอร์ดของแผง) · ไม่มี = วนคำแนะนำจากระบบ · ความเร็วคงที่ ~75 px/วินาที ไม่ขึ้นกับความยาว
+const ND_TIPS = ['ยืนยันตัวผู้ป่วยด้วยชื่อ-นามสกุล และ HN ทุกครั้ง ก่อนให้ยา เจาะเลือด หรือทำหัตถการ', 'ล้างมือก่อนและหลังสัมผัสผู้ป่วย และหลังสัมผัสสิ่งแวดล้อมรอบเตียง',
+  'ตรวจสอบประวัติแพ้ยาก่อนให้ยาทุกครั้ง', 'ยกไม้กั้นเตียงขึ้นทุกครั้ง ผู้ป่วยเสี่ยงพลัดตกต้องมีผู้ช่วยเมื่อลุกจากเตียง', 'ผู้ป่วยงดน้ำงดอาหาร (NPO) งดให้อาหารและน้ำจนกว่าแพทย์จะสั่ง',
+  'ห้องแยกโรค สวมอุปกรณ์ป้องกันตามป้ายหน้าห้องก่อนเข้า', 'พลิกตัวผู้ป่วยติดเตียงทุก 2 ชั่วโมง ป้องกันแผลกดทับ', 'มีอาการผิดปกติ กดกริ่งเรียกพยาบาลได้ตลอด 24 ชั่วโมง'];
+let ND_TK = [];
+const ndTkl = () => ND_TK.length ? `${rSvg('megaphone', '30px', '#fff', 2.2)}ประกาศ` : `${rSvg('bulb', '30px', '#fff', 2.2)}คำแนะนำ`;
+function ndSpeed(d) { const tr = d.getElementById('tk'), l = d.getElementById('tkl'); if (l) l.style.background = ND_TK.length ? '#d93025' : 'var(--m)'; if (tr) tr.style.animationDuration = Math.max(15, Math.round(tr.scrollWidth / 75)) + 's'; }
 let ND = null, ND_T = null, ND_PG = 0, ND_POST = [];
 const ndDays = b => Math.max(1, Math.round((new Date(today()) - new Date(b.date)) / 864e5) + 1);
 const ndList = () => active().concat(XV).sort((a, b) => ((ROOM_ORD[a.room] || ['', 9e3])[1] - (ROOM_ORD[b.room] || ['', 9e3])[1]) || (a.bed || '').localeCompare(b.bed || '', 'th', {numeric: true}));
@@ -3019,10 +3053,8 @@ function ndBoard() {
       <td class="dy"><b>${ndDays(b)}</b><span>วัน</span></td>
       <td class="ft">${b.diet ? `<b>${esc(b.diet === '-' ? 'อาหารพิเศษ' : b.diet)}</b>` : '<span>ปกติ</span>'}</td>
       <td><div class="ws">${b.allergy ? `<span class="alp">${rSvg('pill', '24px', '#fff', 2)}แพ้ยา: ${esc(b.allergy)}</span>` : ''}${R.map(r => `<span class="ri" style="background:${r.c}" title="${esc(r.full)}">${rSvg(r.k, '26px', '#fff')}</span>`).join('')}${!b.allergy && !R.length ? '<span class="nil">–</span>' : ''}</div></td></tr>`; }).join('');
-  const tick = L.map(b => { const R = riskOf(b); if (!b.allergy && !R.length) return '';   // 1 ห้อง/เตียง = 1 ข้อความ เรียงการเตือนต่อกัน
-    const at = `${roomLabel(b.room)}${hasBed(b) ? ' ' + b.bed : ''}`, parts = (b.allergy ? [`<span class="al">แพ้ยา ${esc(b.allergy)}</span>`] : []).concat(R.map(r => esc(r.short)));
-    return `<span class="t"><span class="ra">⚠ ${esc(at)}</span> ${parts.join(' · ')}</span>`; }).filter(Boolean).join('<span class="tsep">|</span>');
-  return {sum, rows: rows || '<tr><td colspan="5" class="empty">ไม่มีผู้ป่วยในขณะนี้</td></tr>', tick: tick || '<span class="t">ไม่มีการแจ้งเตือน</span>', pg: pages > 1 ? `${Array.from({length: pages}, (_, i) => `<i class="${i === ND_PG ? 'on' : ''}"></i>`).join('')}<span>หน้า ${ND_PG + 1}/${pages}</span><div class="pgb"><b></b></div>` : '', cp};
+  const tick = (ND_TK.length ? ND_TK : ND_TIPS).map(t => `<span class="t">${esc(t)}</span>`).join('<span class="tsep">•</span>');   // การเตือนผู้ป่วยดูจากไอคอนในตาราง
+  return {sum, rows: rows || '<tr><td colspan="5" class="empty">ไม่มีผู้ป่วยในขณะนี้</td></tr>', tick, pg: pages > 1 ? `${Array.from({length: pages}, (_, i) => `<i class="${i === ND_PG ? 'on' : ''}"></i>`).join('')}<span>หน้า ${ND_PG + 1}/${pages}</span><div class="pgb"><b></b></div>` : '', cp};
 }
 function ndHtml() {
   const ipd = SITE === 'ipd', name = ipd ? 'โรงพยาบาลรักษ์สกล · หอผู้ป่วยใน' : 'โรงพยาบาลรักษ์สกล-ศุภมิตร';
@@ -3065,14 +3097,14 @@ tr.al td:first-child{border-left-color:#d93025}
 .tk{margin:auto -30px 0;height:66px;background:var(--tk);display:flex;align-items:center;overflow:hidden;color:#fff;flex:none}
 .tk b{flex:none;background:#d93025;height:100%;display:flex;align-items:center;padding:0 26px;font:800 26px Prompt,sans-serif;gap:10px;z-index:1}
 .tw{flex:1;overflow:hidden;white-space:nowrap}.tr{display:inline-block;padding-left:100%;animation:mq 45s linear infinite}
-.t{font:700 26px Sarabun;color:#fff}.t .ra{color:#ffe08a;margin-right:6px;font-weight:800}.t .al{color:#ffb4ab}.tsep{color:#ffffff55;margin:0 28px;font:700 26px Sarabun}
+.t{font:700 26px Sarabun;color:#fff}.tsep{color:#ffe08a;margin:0 34px;font:800 26px Sarabun}
 @keyframes mq{to{transform:translateX(-100%)}}${kf}</style></head><body><div id="st">
 <div class="bb">${slides}<div class="bbf"><img src="${LOGO}" alt="">${name}</div></div>
 <div class="bd"><div class="hd"><div><h1>บอร์ดผู้ป่วย${ipd ? 'ใน' : ''}</h1><small>${ipd ? 'รพ.รักษ์สกล' : 'รพ.รักษ์สกล-ศุภมิตร'} · อัปเดตอัตโนมัติทุก 1 นาที</small></div><div class="ck" id="ck"></div></div>
 <div class="sum" id="sum">${B.sum}</div>
 <table id="tb" class="${B.cp ? 'cp' : ''}"><thead><tr><th>ห้อง · เตียง</th><th>ผู้ป่วย · แพทย์</th><th style="text-align:center">วันนอน</th><th>อาหาร</th><th>แจ้งเตือน</th></tr></thead><tbody id="rows">${B.rows}</tbody></table>
 <div class="pg" id="pg">${B.pg}</div>
-<div class="tk"><b>${rSvg('other', '30px', '#fff', 2.2)}แจ้งเตือน</b><div class="tw"><div class="tr" id="tk">${B.tick}</div></div></div></div></div></body></html>`;
+<div class="tk"><b id="tkl">${ndTkl()}</b><div class="tw"><div class="tr" id="tk">${B.tick}</div></div></div></div></div></body></html>`;
 }
 function ndClock(w) {
   const n = new Date(), e = w.document.getElementById('ck'); if (!e) return;
@@ -3085,23 +3117,24 @@ function ndFit(w) {
 function ndRender(w) {
   const d = w.document, B = ndBoard(); if (!d.getElementById('rows')) return;
   d.getElementById('sum').innerHTML = B.sum; d.getElementById('rows').innerHTML = B.rows; d.getElementById('pg').innerHTML = B.pg; d.getElementById('tb').className = B.cp ? 'cp' : '';
-  if (d.getElementById('tk').innerHTML !== B.tick) d.getElementById('tk').innerHTML = B.tick;
+  if (d.getElementById('tk').innerHTML !== B.tick) { d.getElementById('tk').innerHTML = B.tick; d.getElementById('tkl').innerHTML = ndTkl(); ndSpeed(d); }
 }
 async function ndPosters() {   // โปสเตอร์ที่เปิดแสดงอยู่ในระบบบิลบอร์ด (ผู้ดูแลระบบอัปโหลด) → สไลด์ซ้าย
   try {
-    const L = await gasRead('getBillboard'), P = (Array.isArray(L) ? L : []).filter(b => b.kind === 'poster' && bbShowing(b) && siteOf(b) === SITE);   // เฉพาะบอร์ดของแผงตัวเอง
+    const L0 = await gasRead('getBillboard'), L = Array.isArray(L0) ? L0 : [], P = L.filter(b => b.kind === 'poster' && bbShowing(b) && siteOf(b) === SITE);
+    ND_TK = L.filter(b => tkShowing(b) && siteOf(b) === SITE).map(b => b.title);   // ข้อความแถบวิ่งของบอร์ดนี้   // เฉพาะบอร์ดของแผงตัวเอง
     await Promise.all(P.map(b => bbImg(b.images[0]))); return P.map(b => cdSrc('bb:' + b.images[0])).filter(Boolean);
   } catch (e) { console.warn(e); return []; }
 }
 function ndWrite(w) {
-  w.document.open(); w.document.write(ndHtml()); w.document.close(); ndFit(w); ndClock(w);
+  w.document.open(); w.document.write(ndHtml()); w.document.close(); ndFit(w); ndClock(w); ndSpeed(w.document);
   if (w.__nd) return; w.__nd = 1;   // ผูกครั้งเดียวต่อหน้าต่าง
   w.addEventListener('resize', () => ndFit(w)); w.addEventListener('dblclick', () => { const de = w.document.documentElement; if (de.requestFullscreen) de.requestFullscreen(); });
 }
 async function ndOpen() {
   const w = window.open('', 'rkNurseDisplay', 'width=1280,height=720'); if (!w) return msg('warning', 'เปิดจอไม่ได้', 'กรุณาอนุญาตป๊อปอัปสำหรับหน้านี้');
   ND = w; ND_PG = 0; ndWrite(w); clearInterval(ND_T);
-  ND_POST = await ndPosters(); if (ND_POST.length && !w.closed) ndWrite(w);
+  ND_POST = await ndPosters(); if (w.closed) return; if (ND_POST.length) ndWrite(w); else ndRender(w);
   let k = 0, day = today();
   ND_T = setInterval(async () => {
     if (w.closed) return clearInterval(ND_T);

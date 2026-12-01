@@ -292,6 +292,7 @@ body.ipd #main::before,body.ipd #rep::before{background:linear-gradient(160deg,#
 body.ipd .form-fold{background:#0E7C7B!important}
 .bb-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.bbt{border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 18px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:8px}.bbt small{font-weight:500;color:var(--muted)}.bbt.on{background:var(--pu);border-color:var(--pu);color:#fff}.bbt.on small{color:#ffffffcc}.bbt.ipd.on{background:#0E7C7B;border-color:#0E7C7B}
 .xv-tag{display:inline-block;font-size:.7rem;font-weight:800;color:#fff;background:#6C3CE1;border-radius:6px;padding:0 7px;line-height:1.6}.room.xv{background:#F6F2FF!important;border-color:#cbb8f5!important}.pt.xvp{background:#F6F2FF;border-radius:8px;padding:4px 6px}
+.rel-f{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.9rem}.rel-f select{width:auto;padding-right:1.8rem}.relc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:150px}.relc .rel-lb{white-space:nowrap;font-size:.85rem;margin:0}.relc .rel-n{width:auto;padding:.1rem 1.6rem .1rem .4rem}.relc .rel-pr{display:none}.relc.saving{opacity:.55;pointer-events:none}@media print{#rep .tbl .relc .rel-lb,#rep .tbl .relc .rel-n{display:none!important}#rep .tbl .relc .rel-pr{display:inline;font-weight:700}}
 body{background:var(--lav)!important;color:var(--ink)}
 #main::before,#rep::before{background:linear-gradient(160deg,#5B2ED6 0%,#7C4DFF 55%,#A383FF 100%)!important;height:230px!important;border-radius:0 0 36px 36px!important}
 .appbar{background:transparent!important;box-shadow:none!important}
@@ -565,7 +566,8 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
             <div class="row g-2"><div class="col-6"><label class="form-label" for="doc">แพทย์เจ้าของไข้</label><select class="form-select" id="doc" required></select></div>
             <div class="col-6"><label class="form-label" for="agent">ผู้รับจอง</label><select class="form-select" id="agent" required></select></div></div>
             <div class="row g-2 mt-1"><div class="col-6"><label class="form-label" for="food">อาหาร</label><select class="form-select" id="food" onchange="foodChange()"><option value="">ปกติ</option><option>แพ้อาหาร</option><option>งดอาหาร</option><option>อาหารให้ญาติ</option><option>อาหารโรคไต</option><option value="อื่นๆ">อื่นๆ (เติมเอง)</option></select></div>
-            <div class="col-6" id="foodTxW" hidden><label class="form-label" for="foodTx" id="foodTxL">รายละเอียด</label><input class="form-control" id="foodTx" maxlength="150" autocomplete="off"></div></div></div>
+            <div class="col-6" id="foodTxW" hidden><label class="form-label" for="foodTx" id="foodTxL">รายละเอียด</label><input class="form-control" id="foodTx" maxlength="150" autocomplete="off"></div></div>
+            <div class="rel-f mt-2" id="relW" hidden><span class="form-label mb-0 me-1">อาหารญาติ</span><label class="form-check-label"><input type="checkbox" class="form-check-input" id="relAdd" onchange="relChange('add')"> เพิ่มอาหารญาติ</label><select class="form-select form-select-sm" id="relN" disabled aria-label="จำนวนอาหารญาติ"><option>1</option><option>2</option><option>3</option></select><span class="small">ที่</span><label class="form-check-label ms-2"><input type="checkbox" class="form-check-input" id="relSub" onchange="relChange('sub')"> ให้ญาติแทน <small class="text-secondary">(ผู้ป่วยไม่รับอาหาร)</small></label></div></div>
           <div class="sec" id="safeSec"><h6><i data-ic="safe"></i> ความปลอดภัยผู้ป่วย</h6>
             <div class="row g-2 mb-2 align-items-end"><div class="col-4"><div class="form-check al-ck"><input class="form-check-input" type="checkbox" id="alCk" onchange="alChange()"><label class="form-check-label fw-bold" for="alCk">แพ้ยา</label></div></div>
             <div class="col-8" id="alW" hidden><label class="form-label" for="alTx">ชื่อยาที่แพ้</label><input class="form-control" id="alTx" maxlength="150" placeholder="เช่น Penicillin, Aspirin" autocomplete="off"></div></div>
@@ -644,6 +646,7 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
       <div class="d-flex flex-wrap align-items-center gap-2">
         <div id="rBatch" class="d-flex flex-wrap gap-2"></div>
         <select class="form-select form-select-sm w-auto" id="rGrp" onchange="renderReport()" aria-label="เลือกกลุ่มผู้จ่ายอาหาร" style="display:none"><option value="all">ทั้งหมด</option><option value="nutri">แผนกโภชนาการ (1201–1209, 301–309)</option><option value="out">Out source (201–214)</option></select>
+        <button class="btn btn-sm btn-primary" id="rTray" onclick="trayPrint()" style="display:none" title="พิมพ์ใบติดถาดอาหาร 80×50 มม."><i data-ic="print"></i> ใบติดถาด 80×50</button>
         <input type="date" class="form-control w-auto" id="rDate" onchange="renderReport()" aria-label="วันที่รายงาน">
         <button class="btn btn-sm btn-outline-primary" id="rAll" onclick="$('rDate').value='';renderReport()"><i data-ic="list"></i> ดูทั้งหมด</button>
         <select class="form-select form-select-sm w-auto" id="paper" onchange="paper=this.value;setPage(paper)" aria-label="ขนาดกระดาษ"></select>
@@ -1400,7 +1403,7 @@ async function submitForm(e) {
   const f = {id: editing || 'b' + Date.now(), room, bed: $('bed').value, date: $('date').value, hn: $('hn').value.trim(), patient: $('name').value.trim(),
     age: $('age').value, rights: $('rights').value.trim(), surgeon: $('doc').value, agent: $('agent').value, cashier: role === 'records' ? '' : $('cashier').value, payment: mkPay($('pay').value, tr, cs), amount: total(),
     items: ITEMS.map((_, i) => $('c' + i).checked ? `${i}=${+$('a' + i).value || 0}` : '').filter(Boolean).join(';'), diet: foodVal(), hideName: $('hideName').checked,
-    site: SITE === 'ipd' ? 'ipd' : '', allergy: alVal(), risks: riskVal(), riskTx: $('riskTx').hidden ? '' : $('riskTx').value.trim()};
+    site: SITE === 'ipd' ? 'ipd' : '', ...(SITE === 'ipd' ? {rel: relVal()} : {}), allergy: alVal(), risks: riskVal(), riskTx: $('riskTx').hidden ? '' : $('riskTx').value.trim()};
   if (role === 'records') { const o = editing ? DATA.find(b => b.id === editing) : null; Object.assign(f, {room: o ? o.room : WAIT, bed: o ? o.bed : '-', agent: REC_AGENT, payment: o ? o.payment : '-', amount: o ? (+o.amount || 0) : 0, items: o ? (o.items || '') : ''}); }
   if (role === 'ipd') Object.assign(f, {agent: IPD_AGENT, cashier: '', payment: '-', amount: 0, items: ''});   // ผู้ป่วยใน: ไม่มีการชำระเงิน
   const wasEdit = !!editing; let saved = false;
@@ -1415,7 +1418,7 @@ function editBooking(id) {
   formOpen();
   if (ASSIGN || EDITF) asgClear();
   editing = id; baseAmt = +b.amount || 0; if ($('rateHint')) $('rateHint').hidden = true;
-  $('hn').value = b.hn || ''; $('name').value = b.patient; $('age').value = b.age || ''; $('rights').value = b.rights || ''; $('date').value = b.date; foodSet(b.diet); $('hideName').checked = !!b.hideName; safeSet(b);
+  $('hn').value = b.hn || ''; $('name').value = b.patient; $('age').value = b.age || ''; $('rights').value = b.rights || ''; $('date').value = b.date; foodSet(b.diet); $('hideName').checked = !!b.hideName; safeSet(b); relSet(b);
   typeChange(); $('room').value = b.room; bedOpts(); $('bed').value = b.bed || SOLO;
   $('doc').value = b.surgeon || '-'; $('agent').value = role === 'records' ? REC_AGENT : (b.agent || AGENTS[0]); $('pay').value = parsePay(b).m; $('cashier').value = b.cashier || '';
   const saved = {}; String(b.items || '').split(';').forEach(t => { const [k, v] = t.split('='); if (v !== undefined && ITEMS[+k]) saved[+k] = +v; });   // คืนค่ารายการที่ติ๊กไว้
@@ -1462,7 +1465,7 @@ function resetForm() {
   $('formBox').classList.remove('edit'); $('formTitle').innerHTML = `${ic('note')} ลงข้อมูลการจองห้องพัก`;
   $('save').innerHTML = `${ic('save')} บันทึกการจอง`; $('cancel').classList.add('d-none');
   if (role === 'records') $('agent').value = REC_AGENT;
-  typeChange(); payChange(); calc(); foodChange(); safeReset();
+  typeChange(); payChange(); calc(); foodChange(); safeReset(); relSet();
   if (wasAsg) draw();
 }
 
@@ -1754,6 +1757,79 @@ async function dietSave(el) {
   w.querySelector('.diet-pr').innerHTML = dietPr(b);
   if (cur === 'food') $('rFoot').innerHTML = REPORTS.food.foot($('rDate').value);
 }
+// ===== อาหารญาติ (ผู้ป่วยใน) · เก็บในคอลัมน์ V (Relative): '' = ไม่มี · '+N' = เพิ่มอาหารญาติ N ที่ · 'sub' = ให้ญาติแทน (ผู้ป่วยไม่รับอาหาร) =====
+const relOf = b => { const v = String(b.rel || ''); return v === 'sub' ? {sub: true, add: 0} : {sub: false, add: /^\+[1-5]$/.test(v) ? +v.slice(1) : 0}; };
+const relTxt = b => { const r = relOf(b); return r.sub ? 'ให้ญาติแทน' : r.add ? `+ญาติ ${r.add} ที่` : ''; };
+const isNpo = b => /^งดอาหาร/.test(b.diet || '');
+// ฟอร์มจอง (ผู้ป่วยใน)
+function relChange(src) {
+  if (src === 'add' && $('relAdd').checked) $('relSub').checked = false;
+  if (src === 'sub' && $('relSub').checked) $('relAdd').checked = false;
+  $('relN').disabled = !$('relAdd').checked;
+}
+const relVal = () => $('relSub').checked ? 'sub' : $('relAdd').checked ? '+' + $('relN').value : '';
+function relSet(b) { const r = relOf(b || {}); $('relAdd').checked = !!r.add; $('relSub').checked = r.sub; $('relN').value = String(r.add || 1); relChange(); }
+// รายงานอาหาร (ผู้ป่วยใน): ติ๊กเพิ่มญาติ / ให้ญาติแทน ได้ในตาราง บันทึกทันที
+const relCell = b => { const r = relOf(b), id = esc(b.id);
+  return `<div class="relc" data-id="${id}"><label class="rel-lb"><input type="checkbox" class="form-check-input rel-add"${r.add ? ' checked' : ''} onchange="relTick(this)" aria-label="เพิ่มอาหารญาติ ${esc(b.patient)}"> +ญาติ</label>
+    <select class="form-select form-select-sm rel-n"${r.add ? '' : ' disabled'} onchange="relTick(this)" aria-label="จำนวนอาหารญาติ">${[1, 2, 3].map(n => `<option${n === (r.add || 1) ? ' selected' : ''}>${n}</option>`).join('')}</select>
+    <label class="rel-lb"><input type="checkbox" class="form-check-input rel-sub"${r.sub ? ' checked' : ''} onchange="relTick(this)" aria-label="ให้ญาติแทน ${esc(b.patient)}"> ให้ญาติแทน</label>
+    <span class="rel-pr">${relTxt(b) || '-'}</span></div>`; };
+async function relTick(el) {
+  const w = el.closest('.relc'), b = DATA.find(x => x.id === w.dataset.id); if (!b) return;
+  const add = w.querySelector('.rel-add'), sub = w.querySelector('.rel-sub'), n = w.querySelector('.rel-n');
+  if (el === add && add.checked) sub.checked = false; if (el === sub && sub.checked) add.checked = false;
+  n.disabled = !add.checked;
+  const v = sub.checked ? 'sub' : add.checked ? '+' + n.value : '', old = b.rel || '';
+  if (v === old) return;
+  b.rel = v; busy++; w.classList.add('saving');
+  try { await gas('saveRel', b.id, v); toast(v ? 'บันทึกอาหารญาติแล้ว' : 'ยกเลิกอาหารญาติแล้ว'); }
+  catch (e) { b.rel = old; msg('error', 'บันทึกไม่สำเร็จ', e.message || String(e)); }
+  finally { busy--; w.classList.remove('saving'); }
+  w.outerHTML = relCell(b);
+  if (cur === 'food') $('rFoot').innerHTML = REPORTS.food.foot($('rDate').value);
+}
+// จำนวนถาดต่อมื้อ: ผู้ป่วย 1 ถาด (งดอาหาร = ไม่มีถาด เว้นแต่ให้ญาติแทน) + อาหารญาติที่เพิ่ม
+const trayOf = b => { const r = relOf(b); return (r.sub || !isNpo(b) ? 1 : 0) + r.add; };
+
+// ===== ใบติดถาดอาหาร 80×50 มม. (เท่าใบติดหน้าอก · ขาว-ดำ สำหรับเครื่องพิมพ์ความร้อน) =====
+const MEALS_IPD = [['เช้า', 'morning'], ['กลางวัน', 'noon'], ['เย็น', 'evening']];
+function trayHtml(b, meal, d, kind, k, n) {   // kind: pt = ถาดผู้ป่วย · rel = ถาดญาติ k/n · sub = ให้ญาติแทน
+  const rn = roomName(b.room), nm = String(b.patient || '-').trim(), rel = kind !== 'pt';
+  const dt = String(b.diet || '').trim(), dv = rel ? 'อาหารปกติ (ญาติ)' : !dt ? 'อาหารปกติ' : dt === '-' ? 'อาหารพิเศษ' : dt, hot = !rel && !!dt;
+  const tag = kind === 'sub' ? 'ให้ญาติแทน' : kind === 'rel' ? `ถาดญาติ ${k}/${n}` : 'ถาดผู้ป่วย';
+  const nfz = (rel ? nm.length + 7 : nm.length) > 30 ? '10.5pt' : (rel ? nm.length + 7 : nm.length) > 22 ? '12pt' : '14pt';
+  return `<div style="width:80mm;height:50mm;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;font-family:Sarabun,sans-serif;color:#000;background:#fff;break-inside:avoid">
+    <div style="display:flex;align-items:center;height:10.5mm;flex:none;padding:0 1.2mm;gap:1.6mm">
+      <img src="${LOGO}" style="width:8mm;height:8mm;border-radius:1.4mm;object-fit:cover;filter:grayscale(1) contrast(1.8);flex:none">
+      <div style="flex:1;min-width:0;font-size:${rn.length > 9 ? '13pt' : '16pt'};font-weight:800;line-height:1.35;white-space:nowrap;overflow:hidden">ห้อง ${esc(rn)}</div>
+      ${hasBed(b) ? `<div style="flex:none;width:14mm;height:8mm;display:flex;flex-direction:column;align-items:center;justify-content:center;border:.6mm solid #000;font-weight:800;line-height:1.15;border-radius:1.3mm"><div style="font-size:5.5pt;line-height:1.35">เตียง</div><div style="font-size:13pt">${esc(b.bed.replace('เตียง ', ''))}</div></div>` : ''}
+    </div>
+    <div style="flex:none;display:flex;justify-content:space-between;align-items:center;background:#000;color:#fff;padding:0 2mm;font-weight:800;line-height:1.45"><span style="font-size:11.5pt">มื้อ${meal} · ${fd(d)}</span><span style="font-size:9pt;border:.35mm solid #fff;border-radius:1mm;padding:0 1.2mm;line-height:1.35">${tag}</span></div>
+    <div style="flex:none;padding:.6mm 2.2mm 0;font-size:${nfz};font-weight:800;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${rel ? 'ญาติของ ' : ''}${esc(nm)}</div>
+    <div style="flex:none;padding:0 2.2mm;font-size:7pt;font-weight:700;line-height:1.3">HN ${esc(maskHN(b.hn))}${kind === 'sub' ? ' · ผู้ป่วยงดอาหาร' : ''}</div>
+    <div style="flex:1;min-height:0;margin:1mm 2.2mm 1.4mm;border:${hot ? '.8mm' : '.35mm'} solid #000;border-radius:1.4mm;display:flex;align-items:center;gap:1.5mm;padding:0 2mm;overflow:hidden">
+      ${hot ? '<span style="flex:none;font-size:13pt;font-weight:800">⚠</span>' : ''}<div style="font-size:${dv.length > 22 ? '11pt' : '14pt'};font-weight:800;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(dv)}</div></div>
+  </div>`;
+}
+function trayLabels(meal, d) {   // ใบติดถาดทั้งหมดของมื้อนั้น ตามรายการในรายงานอาหาร (กลุ่มที่เลือกอยู่)
+  return foodList(d).flatMap(b => { const r = relOf(b), out = [];
+    if (r.sub) out.push(trayHtml(b, meal, d, 'sub'));
+    else if (!isNpo(b)) out.push(trayHtml(b, meal, d, 'pt'));
+    for (let i = 1; i <= r.add; i++) out.push(trayHtml(b, meal, d, 'rel', i, r.add));
+    return out; });
+}
+function trayPrint() {
+  const d = $('rDate').value, L = foodList(d), n = L.reduce((a, b) => a + trayOf(b), 0);
+  if (!n) return msg('info', 'ไม่มีถาดอาหาร', 'วันที่เลือกไม่มีผู้ป่วยที่ต้องจ่ายอาหาร');
+  Swal.fire({
+    title: `${ic('print')} พิมพ์ใบติดถาดอาหาร`, showConfirmButton: false, showCloseButton: true, customClass: {popup: 'rounded-4'},
+    html: `<div class="text-muted mb-3">${fd(d)} · ${n} ถาดต่อมื้อ · ขนาด 80×50 มม. (1 ใบต่อ 1 ถาด)</div><div class="d-grid gap-2">
+      ${MEALS_IPD.map(([m]) => `<button type="button" class="btn btn-primary btn-lg" onclick="window.__tm='${m}';Swal.close()">มื้อ${m}</button>`).join('')}</div>`,
+    willOpen: () => { window.__tm = null; },
+    didClose: () => { const m = window.__tm; window.__tm = null; if (m) printArea(trayLabels(m, d).map(h => `<div class="pbk">${h}</div>`).join(''), '80mm 50mm'); }
+  });
+}
 const REPORTS = {
   report: {t:'รายงานสถานะห้องพักผู้ป่วยประจำวัน', h:['ชั้น','ห้อง','เตียง','HN / ชื่อ-นามสกุล (อายุ)','สิทธิ์','แพทย์เจ้าของไข้','สถานะ'], rows: d => FLOORS.flatMap(([fl, rs]) => rs.flatMap(r => {
     if (LOCKED.includes(r)) return [[fl, r, '-', '<i class="text-muted">ผู้ป่วยทั่วไป (Admit)</i>', '-', '-', pill('ไม่ว่าง', '#6c757d')]];
@@ -1779,17 +1855,23 @@ const REPORTS = {
   label: {t:'พิมพ์ป้ายหน้าห้อง', h:['<input type="checkbox" class="form-check-input" id="lblAll" onchange="lblSelAll(this.checked)" title="เลือกทั้งหมด" aria-label="เลือกทั้งหมด">','ห้อง','เตียง','HN / ชื่อ-นามสกุล (อายุ)','สิทธิ์','แพทย์เจ้าของไข้','พิมพ์ป้าย'],
     rows: d => active().filter(b => b.date === d).sort(byRoom).map(b => [`<input type="checkbox" class="form-check-input lbl-ck" value="${esc(b.id)}" onchange="lblSync()" aria-label="เลือก ${esc(b.patient)}">`, `<b class="fs-5 text-primary">${esc(b.room)}</b>`, bedTxt(b), hnName(b) + (b.hideName ? `<br><span class="badge text-bg-dark" title="ป้ายหน้าห้องไม่แสดงชื่อและ HN">${ic('lock')} ไม่แสดงชื่อหน้าห้อง</span>` : ''), esc(b.rights) || '-', esc(b.surgeon) || '-', `<div class="d-flex flex-nowrap gap-1 no-print lbl-btns"><button class="btn btn-sm btn-outline-dark" onclick="printLabel('${esc(b.id)}')" title="พิมพ์ป้ายหน้าห้อง A5">${ic('sign')} ป้ายห้อง A5</button><button class="btn btn-sm btn-primary" onclick="printChest('${esc(b.id)}')" title="พิมพ์ใบติดหน้าอก 8×5 ซม.">${ic('badge')} หน้าอก 8×5</button></div>`])},
   food: {get t() { const g = foodGrp(); return 'รายงานจ่ายอาหารผู้ป่วยประจำวัน' + (g === 'all' ? '' : ' · ' + FOOD_GRP[g][0]); }, get sign() { return ['ผู้จัดทำรายงาน', FOOD_GRP[foodGrp()][1]]; },
-    get h() { const d = $('rDate').value, d1 = d ? fd(d) : '', d2 = d ? fd(nextDay(d)) : '';   // มื้อแรก = กลางวันวันที่เข้าพัก · มื้อสุดท้าย = เช้าวันรุ่งขึ้นก่อน D/C
+    get h() { const d = $('rDate').value, d1 = d ? fd(d) : '', d2 = d ? fd(nextDay(d)) : '';
+      if (SITE === 'ipd') return ['ลำดับ','ชั้น','ห้อง','เตียง','HN / ชื่อ-นามสกุล (อายุ)', `① เช้า<small class="mh">${d1}</small>`, `② กลางวัน<small class="mh">${d1}</small>`, `③ เย็น<small class="mh">${d1}</small>`, 'ญาติ', 'อาหารพิเศษ · หมายเหตุ'];   // ผู้ป่วยใน: เช้า กลางวัน เย็น ของวันเดียวกัน
+      // ตาศุภมิตร: มื้อแรก = กลางวันวันที่เข้าพัก · มื้อสุดท้าย = เช้าวันรุ่งขึ้นก่อน D/C
       return ['ลำดับ','ชั้น','ห้อง','เตียง','HN / ชื่อ-นามสกุล (อายุ)', `① กลางวัน<small class="mh">${d1}</small>`, `② เย็น<small class="mh">${d1}</small>`, `③ เช้า<small class="mh">${d2} ก่อน D/C</small>`, 'อาหารพิเศษ · หมายเหตุ']; },
-    rows: d => foodList(d).map((b, i) => [i+1, `<span class="nw">${(ROOM_ORD[b.room] || ['-'])[0]}</span>`, `<b class="fs-5 text-primary nw">${esc(roomLabel(b.room))}</b>`, `<span class="nw">${bedTxt(b)}</span>`, hnName(b), MEAL, MEAL, MEAL, dietCell(b)]),
-    foot: d => { const L = foodList(d), p = L.length, k = L.filter(b => b.diet && !/^อาหารให้ญาติ/.test(b.diet)).length, r = L.reduce((a, b) => a + relMeals(b), 0);
-      return p ? `<tr><td colspan="9" class="text-end border-0">ผู้ป่วย <b>${p}</b> คน${r ? ` &nbsp; อาหารให้ญาติ <b>${r}</b> ที่` : ''} &nbsp; อาหารพิเศษ <b class="${k ? 'text-danger' : ''}">${k}</b> ราย &nbsp; <span class="fs-5 text-primary">รวมจ่ายอาหารมื้อละ <b>${p + r}</b> ที่</span></td></tr>` : ''; }}
+    rows: d => foodList(d).map((b, i) => [i+1, `<span class="nw">${(ROOM_ORD[b.room] || ['-'])[0]}</span>`, `<b class="fs-5 text-primary nw">${esc(roomLabel(b.room))}</b>`, `<span class="nw">${bedTxt(b)}</span>`, hnName(b), MEAL, MEAL, MEAL].concat(SITE === 'ipd' ? [relCell(b)] : [], [dietCell(b)])),
+    foot: d => { const L = foodList(d), p = L.length; if (!p) return '';
+      if (SITE === 'ipd') { const add = L.reduce((a, b) => a + relOf(b).add, 0), sub = L.filter(b => relOf(b).sub).length, npo = L.filter(b => isNpo(b) && !relOf(b).sub).length, k = L.filter(b => b.diet).length, t = L.reduce((a, b) => a + trayOf(b), 0);
+        return `<tr><td colspan="10" class="text-end border-0">ผู้ป่วย <b>${p}</b> คน${add ? ` &nbsp; +ญาติ <b>${add}</b> ที่` : ''}${sub ? ` &nbsp; ให้ญาติแทน <b>${sub}</b> ราย` : ''}${npo ? ` &nbsp; งดอาหาร <b>${npo}</b> ราย` : ''} &nbsp; อาหารพิเศษ <b class="${k ? 'text-danger' : ''}">${k}</b> ราย &nbsp; <span class="fs-5 text-primary">รวมจ่ายมื้อละ <b>${t}</b> ถาด</span></td></tr>`; }
+      const k = L.filter(b => b.diet && !/^อาหารให้ญาติ/.test(b.diet)).length, r = L.reduce((a, b) => a + relMeals(b), 0);
+      return `<tr><td colspan="9" class="text-end border-0">ผู้ป่วย <b>${p}</b> คน${r ? ` &nbsp; อาหารให้ญาติ <b>${r}</b> ที่` : ''} &nbsp; อาหารพิเศษ <b class="${k ? 'text-danger' : ''}">${k}</b> ราย &nbsp; <span class="fs-5 text-primary">รวมจ่ายอาหารมื้อละ <b>${p + r}</b> ที่</span></td></tr>`; }}
 };
 function renderReport() {
   const keepSel = cur === 'label' ? new Set([...document.querySelectorAll('.lbl-ck:checked')].map(c => c.value)) : null;
   const R0 = REPORTS[cur]; if (!R0) return; const d = $('rDate').value, hide = cur === 'cancel' && role === 'records', n = hide ? 7 : 99;
   const R = {...R0, h: R0.h.slice(0, n), rows: x => R0.rows(x).map(r => r.slice(0, n)), foot: hide ? null : R0.foot};   // เวชระเบียน: ซ่อนช่องทาง/ยอดเงิน/ปุ่มใบรับคืนเงิน
   $('rGrp').style.display = cur === 'food' ? '' : 'none';
+  $('rTray').style.display = cur === 'food' && SITE === 'ipd' ? '' : 'none';   // ผู้ป่วยใน: พิมพ์ใบติดถาด
   $('rTitle').textContent = R.t; $('rDateTxt').textContent = R.all && !d ? 'ทั้งหมด' : fd(d); $('rAll').style.display = R.all ? '' : 'none'; $('paper').value = paper;
   $('rHead').innerHTML = `<tr>${R.h.map(h => `<th>${h}</th>`).join('')}</tr>`;
   const rows = R.rows(d); $('rBody').innerHTML = rows.length ? rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${R.h.length}" class="text-center text-muted py-4">ไม่มีข้อมูลในวันที่เลือก</td></tr>`;
@@ -2905,6 +2987,7 @@ function siteUI() {
   $('agent').closest('.col-6').hidden = ipd; $('agent').required = !ipd;
   document.querySelectorAll('#rmenuList button').forEach(b => { const k = (/rmGo\('(\w+)'\)/.exec(b.getAttribute('onclick') || '') || [])[1]; if (k === 'queue' || k === 'cancel') b.style.display = ipd ? 'none' : ''; });
   $('btnND').style.display = role === 'ward' || ipd ? '' : 'none';
+  $('relW').hidden = !ipd; const fo = [...$('food').options].find(o => o.value === 'อาหารให้ญาติ'); if (fo) fo.hidden = ipd;   // ผู้ป่วยใน: ใช้ติ๊กอาหารญาติแทนตัวเลือก "อาหารให้ญาติ"
   rddBuild();
 }
 function ipdDash() {   // ผู้ป่วยใน: Admit เข้าห้องโดยตรง ไม่มีคิวเวชระเบียน / ห้องสำรอง
@@ -2924,7 +3007,7 @@ let ND = null, ND_T = null, ND_PG = 0, ND_POST = [];
 const ndDays = b => Math.max(1, Math.round((new Date(today()) - new Date(b.date)) / 864e5) + 1);
 const ndList = () => active().concat(XV).sort((a, b) => ((ROOM_ORD[a.room] || ['', 9e3])[1] - (ROOM_ORD[b.room] || ['', 9e3])[1]) || (a.bed || '').localeCompare(b.bed || '', 'th', {numeric: true}));
 function ndBoard() {
-  const L = ndList(), per = 8, pages = Math.max(1, Math.ceil(L.length / per)); ND_PG %= pages;
+  const L = ndList(), cp = L.length > 8, per = cp ? 11 : 8, pages = Math.max(1, Math.ceil(L.length / per)); ND_PG %= pages;
   const P = L.slice(ND_PG * per, ND_PG * per + per), cnt = f => L.filter(f).length, has = (b, ks) => riskOf(b).some(r => ks.includes(r.k));
   const chip = (t, v, c, k) => `<div class="sm" style="--c:${c}">${rSvg(k, '30px')}<span>${t}</span><b>${v}</b></div>`;
   const sum = chip('ผู้ป่วย', L.length, 'var(--d)', 'person') + chip('แพ้ยา', cnt(b => b.allergy), '#d93025', 'pill') + chip('พลัดตก', cnt(b => has(b, ['fall'])), '#d93025', 'fall')
@@ -2936,10 +3019,10 @@ function ndBoard() {
       <td class="dy"><b>${ndDays(b)}</b><span>วัน</span></td>
       <td class="ft">${b.diet ? `<b>${esc(b.diet === '-' ? 'อาหารพิเศษ' : b.diet)}</b>` : '<span>ปกติ</span>'}</td>
       <td><div class="ws">${b.allergy ? `<span class="alp">${rSvg('pill', '24px', '#fff', 2)}แพ้ยา: ${esc(b.allergy)}</span>` : ''}${R.map(r => `<span class="ri" style="background:${r.c}" title="${esc(r.full)}">${rSvg(r.k, '26px', '#fff')}</span>`).join('')}${!b.allergy && !R.length ? '<span class="nil">–</span>' : ''}</div></td></tr>`; }).join('');
-  const tick = L.flatMap(b => { const at = `${roomLabel(b.room)}${hasBed(b) ? ' ' + b.bed : ''}`;
-    return [b.allergy && `<span class="t r">⚠ ${esc(at)} · แพ้ยา ${esc(b.allergy)}</span>`]
-      .concat(riskOf(b).filter(r => ['npo', 'airborne', 'droplet', 'contact', 'neutro', 'fall', 'novisit', 'other'].includes(r.k)).map(r => `<span class="t">● ${esc(at)} · ${esc(r.full)}</span>`)); }).filter(Boolean).join('');
-  return {sum, rows: rows || '<tr><td colspan="5" class="empty">ไม่มีผู้ป่วยในขณะนี้</td></tr>', tick: tick || '<span class="t">ไม่มีการแจ้งเตือน</span>', pg: pages > 1 ? `หน้า ${ND_PG + 1}/${pages}` : ''};
+  const tick = L.map(b => { const R = riskOf(b); if (!b.allergy && !R.length) return '';   // 1 ห้อง/เตียง = 1 ข้อความ เรียงการเตือนต่อกัน
+    const at = `${roomLabel(b.room)}${hasBed(b) ? ' ' + b.bed : ''}`, parts = (b.allergy ? [`<span class="al">แพ้ยา ${esc(b.allergy)}</span>`] : []).concat(R.map(r => esc(r.short)));
+    return `<span class="t"><span class="ra">⚠ ${esc(at)}</span> ${parts.join(' · ')}</span>`; }).filter(Boolean).join('<span class="tsep">|</span>');
+  return {sum, rows: rows || '<tr><td colspan="5" class="empty">ไม่มีผู้ป่วยในขณะนี้</td></tr>', tick: tick || '<span class="t">ไม่มีการแจ้งเตือน</span>', pg: pages > 1 ? `${Array.from({length: pages}, (_, i) => `<i class="${i === ND_PG ? 'on' : ''}"></i>`).join('')}<span>หน้า ${ND_PG + 1}/${pages}</span><div class="pgb"><b></b></div>` : '', cp};
 }
 function ndHtml() {
   const ipd = SITE === 'ipd', name = ipd ? 'โรงพยาบาลรักษ์สกล · หอผู้ป่วยใน' : 'โรงพยาบาลรักษ์สกล-ศุภมิตร';
@@ -2978,16 +3061,16 @@ tr.al td:first-child{border-left-color:#d93025}
 @keyframes bl{50%{background:#9f1a12}}
 .ri{width:40px;height:40px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center}.nil{color:#aab;font:700 22px Sarabun}
 .empty{text-align:center;font:700 28px Sarabun;color:#7b8590;height:200px}
-.pg{font:700 20px Sarabun;color:#56606a;text-align:right;height:26px}
+.pg{font:700 20px Sarabun;color:#56606a;height:30px;display:flex;align-items:center;justify-content:flex-end;gap:8px}.pg i{width:14px;height:14px;border-radius:50%;background:#c9cfd6}.pg i.on{background:var(--m);width:34px;border-radius:8px}.pg span{margin-left:6px}.pgb{width:160px;height:6px;border-radius:3px;background:#dde2e7;overflow:hidden;margin-left:8px}.pgb b{display:block;height:100%;width:100%;background:var(--m);transform-origin:left;animation:pgb 15s linear forwards}@keyframes pgb{from{transform:scaleX(0)}to{transform:scaleX(1)}}table.cp{border-spacing:0 4px}table.cp td{height:56px;padding:2px 14px}.cp .dy b{display:inline}.cp .dy span{margin-left:4px}.cp .ft{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}.cp .rm b{font-size:23px}.cp .rm span{font-size:16px}.cp .nm b{font-size:22px}.cp .nm span{font-size:15px}.cp .dy b{font-size:24px}.cp .ft{font-size:17px}.cp .ri{width:32px;height:32px;border-radius:8px}.cp .ri svg{width:22px!important;height:22px!important}.cp .alp{font-size:16px;padding:2px 9px 2px 6px}.cp .alp svg{width:18px!important;height:18px!important}
 .tk{margin:auto -30px 0;height:66px;background:var(--tk);display:flex;align-items:center;overflow:hidden;color:#fff;flex:none}
 .tk b{flex:none;background:#d93025;height:100%;display:flex;align-items:center;padding:0 26px;font:800 26px Prompt,sans-serif;gap:10px;z-index:1}
 .tw{flex:1;overflow:hidden;white-space:nowrap}.tr{display:inline-block;padding-left:100%;animation:mq 45s linear infinite}
-.t{font:700 26px Sarabun;margin-right:56px;color:#fff}.t.r{color:#ffb4ab}
+.t{font:700 26px Sarabun;color:#fff}.t .ra{color:#ffe08a;margin-right:6px;font-weight:800}.t .al{color:#ffb4ab}.tsep{color:#ffffff55;margin:0 28px;font:700 26px Sarabun}
 @keyframes mq{to{transform:translateX(-100%)}}${kf}</style></head><body><div id="st">
 <div class="bb">${slides}<div class="bbf"><img src="${LOGO}" alt="">${name}</div></div>
 <div class="bd"><div class="hd"><div><h1>บอร์ดผู้ป่วย${ipd ? 'ใน' : ''}</h1><small>${ipd ? 'รพ.รักษ์สกล' : 'รพ.รักษ์สกล-ศุภมิตร'} · อัปเดตอัตโนมัติทุก 1 นาที</small></div><div class="ck" id="ck"></div></div>
 <div class="sum" id="sum">${B.sum}</div>
-<table><thead><tr><th>ห้อง · เตียง</th><th>ผู้ป่วย · แพทย์</th><th style="text-align:center">วันนอน</th><th>อาหาร</th><th>แจ้งเตือน</th></tr></thead><tbody id="rows">${B.rows}</tbody></table>
+<table id="tb" class="${B.cp ? 'cp' : ''}"><thead><tr><th>ห้อง · เตียง</th><th>ผู้ป่วย · แพทย์</th><th style="text-align:center">วันนอน</th><th>อาหาร</th><th>แจ้งเตือน</th></tr></thead><tbody id="rows">${B.rows}</tbody></table>
 <div class="pg" id="pg">${B.pg}</div>
 <div class="tk"><b>${rSvg('other', '30px', '#fff', 2.2)}แจ้งเตือน</b><div class="tw"><div class="tr" id="tk">${B.tick}</div></div></div></div></div></body></html>`;
 }
@@ -3001,7 +3084,7 @@ function ndFit(w) {
 }
 function ndRender(w) {
   const d = w.document, B = ndBoard(); if (!d.getElementById('rows')) return;
-  d.getElementById('sum').innerHTML = B.sum; d.getElementById('rows').innerHTML = B.rows; d.getElementById('pg').textContent = B.pg;
+  d.getElementById('sum').innerHTML = B.sum; d.getElementById('rows').innerHTML = B.rows; d.getElementById('pg').innerHTML = B.pg; d.getElementById('tb').className = B.cp ? 'cp' : '';
   if (d.getElementById('tk').innerHTML !== B.tick) d.getElementById('tk').innerHTML = B.tick;
 }
 async function ndPosters() {   // โปสเตอร์ที่เปิดแสดงอยู่ในระบบบิลบอร์ด (ผู้ดูแลระบบอัปโหลด) → สไลด์ซ้าย
@@ -3022,8 +3105,8 @@ async function ndOpen() {
   let k = 0, day = today();
   ND_T = setInterval(async () => {
     if (w.closed) return clearInterval(ND_T);
-    ndClock(w); if (++k % 4) return;   // นาฬิกาทุก 15 วิ · ข้อมูล/เปลี่ยนหน้าทุก 1 นาที (ข้อมูลซิงค์จากหน้าหลักทุก 30 วิ)
-    if (document.hidden && !busy) { try { apply(await gasRead('getInitialData')); } catch (e) { console.warn(e); } }   // หน้าหลักถูกย่อ = ซิงค์เองแทน
+    ndClock(w); ++k;   // ทุก 15 วิ: นาฬิกา + เปลี่ยนหน้า + ข้อมูลล่าสุด (ข้อมูลซิงค์จากหน้าหลักทุก 30 วิ)
+    if (k % 4 === 0 && document.hidden && !busy) { try { apply(await gasRead('getInitialData')); } catch (e) { console.warn(e); } }   // หน้าหลักถูกย่อ = ซิงค์เองแทน
     ND_PG++; ndRender(w);
     if (k % 20 === 0 || day !== today()) { day = today(); const p = await ndPosters(); if (JSON.stringify(p) !== JSON.stringify(ND_POST)) { ND_POST = p; ndWrite(w); } }   // โปสเตอร์ใหม่ทุก 5 นาที / ขึ้นวันใหม่
   }, 15000);

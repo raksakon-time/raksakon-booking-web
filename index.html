@@ -3339,18 +3339,18 @@ function thermalSlipHtml(F) {
   const now = new Date(), issued = `${fd(today())} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
   const dispRoom = (F.room || '-') + (F.room && F.room !== WAIT && F.room !== RSV && F.bed && F.bed !== SOLO && F.bed !== '-' ? ` (${F.bed})` : '');
   const hr = (st = 'dashed') => `<div style="border-top:.35mm ${st} #000;margin:2mm 0"></div>`;
-  const kv = (k, v, big) => `<div style="display:flex;gap:2mm;align-items:baseline;line-height:1.45"><div style="flex:none;width:21mm;font-size:8.5pt">${k}</div><div style="flex:1;min-width:0;font-size:${big ? '11pt' : '9.5pt'};font-weight:700;overflow-wrap:anywhere">${v}</div></div>`;
-  const sign = (label, name) => `<div style="flex:1;text-align:center;font-size:8pt;line-height:1.45"><div style="border-bottom:.3mm dotted #000;height:9mm;margin:0 1.5mm 1mm"></div><div>${label}</div><div style="font-weight:700;font-size:7.5pt">( ${name ? esc(name) : '<span style="display:inline-block;min-width:24mm"></span>'} )</div></div>`;
+  const kv = (k, v, big) => `<div style="display:flex;gap:2mm;align-items:baseline;line-height:1.45"><div style="flex:none;width:25mm;font-size:11pt">${k}</div><div style="flex:1;min-width:0;font-size:${big ? '14pt' : '12pt'};font-weight:700;overflow-wrap:anywhere">${v}</div></div>`;
+  const sign = (label, name) => `<div style="flex:1;text-align:center;font-size:10.5pt;line-height:1.45"><div style="border-bottom:.3mm dotted #000;height:9mm;margin:0 1.5mm 1mm"></div><div>${label}</div><div style="font-weight:700;font-size:9pt">( ${name ? esc(name) : '<span style="display:inline-block;min-width:24mm"></span>'} )</div></div>`;
   const head = `<div style="display:flex;align-items:center;gap:2.2mm">
       <img src="${LOGO}" style="width:11mm;height:11mm;border-radius:2mm;object-fit:cover;filter:grayscale(1) contrast(1.6);flex:none">
-      <div style="flex:1;min-width:0;line-height:1.35"><div style="font-size:11pt;font-weight:800">${HOSP()}</div><div style="font-size:7.8pt">งานบริการห้องพักผู้ป่วย · ผ่าตัดตา</div><div style="font-size:7.8pt">โทร ${CD_TEL}</div></div></div>
+      <div style="flex:1;min-width:0;line-height:1.35"><div style="font-size:12.5pt;font-weight:800;white-space:nowrap">${HOSP()}</div><div style="font-size:10pt">งานบริการห้องพักผู้ป่วย · ผ่าตัดตา</div><div style="font-size:10pt">โทร ${CD_TEL}</div></div></div>
     ${hr('solid')}
-    <div style="text-align:center;font-size:12.5pt;font-weight:800;line-height:1.4">${rightsMode ? 'ใบแจ้งรับการจองห้องพัก' : 'ใบรายการจองห้องพัก'}</div>
-    <div style="text-align:center;font-size:8pt;line-height:1.4">${rightsMode ? 'ห้องพักตามสิทธิ์การรักษา' : 'และค่าใช้จ่ายส่วนเกิน'} · ออก ${issued}</div>${hr()}`;
+    <div style="text-align:center;font-size:15.5pt;font-weight:800;line-height:1.4">${rightsMode ? 'ใบแจ้งรับการจองห้องพัก' : 'ใบรายการจองห้องพัก'}</div>
+    <div style="text-align:center;font-size:10.5pt;line-height:1.4">${rightsMode ? 'ห้องพักตามสิทธิ์การรักษา' : 'และค่าใช้จ่ายส่วนเกิน'}<br>ออก ${issued}</div>${hr()}`;
   const info = kv('ผู้ป่วย', esc(F.name), true) + kv('HN', esc(F.hn) || '-') + kv('วันที่เข้าพัก', fd(F.date)) + kv('ห้อง / เตียง', esc(dispRoom))
     + kv('สิทธิ์การรักษา', esc(F.rights) || '-') + kv('แพทย์', esc(docPub(F.doc)) || '-') + (rightsMode ? '' : kv('ชำระโดย', esc(pay) || '-'));
-  const hnQr = `<div style="display:flex;align-items:center;justify-content:center;gap:3mm;margin-top:2mm">${qrSvg(F.hn, '15mm')}<div style="font-size:7.5pt;line-height:1.4">สแกน HN<br>ยืนยันตัวผู้ป่วย</div></div>`;
-  const foot = (t) => `${hr()}<div style="font-size:7.5pt;line-height:1.5;text-align:center">${t}</div><div style="text-align:center;font-size:8pt;font-weight:700;margin-top:1.5mm;line-height:1.4">ขอบคุณที่ไว้วางใจ ${HOSP()}</div>`;
+  const hnQr = `<div style="display:flex;align-items:center;justify-content:center;gap:3mm;margin-top:2mm">${qrSvg(F.hn, '15mm')}<div style="font-size:9.5pt;line-height:1.4">สแกน HN<br>ยืนยันตัวผู้ป่วย</div></div>`;
+  const foot = (t) => `${hr()}<div style="font-size:9.5pt;line-height:1.5;text-align:center">${t}</div><div style="text-align:center;font-size:10.5pt;font-weight:700;margin-top:1.5mm;line-height:1.4">ขอบคุณที่ไว้วางใจ<br>${HOSP()}</div>`;
   const wrap = body => `<div class="tslip" style="width:72mm;margin:0 auto;padding:1mm 0 6mm;box-sizing:border-box;font-family:Sarabun,sans-serif;color:#000;background:#fff">${body}</div>`;
 
   if (rightsMode) {
@@ -3358,26 +3358,26 @@ function thermalSlipHtml(F) {
       'โรงพยาบาลขอสงวนสิทธิ์ในการจัดสรรห้องพักตามลำดับการจอง',
       'กรณีห้องพักตามสิทธิ์เต็ม โรงพยาบาลจะจัดห้องประเภทอื่นให้ และผู้ป่วยชำระส่วนต่างตามจริง'];
     return wrap(head + info + hnQr + hr()
-      + `<div style="font-size:9pt;font-weight:800;line-height:1.45">ระเบียบการจองห้องพัก</div><ol style="margin:.5mm 0 0;padding-left:4.5mm;font-size:8pt;line-height:1.5">${pol.map(t => `<li>${t}</li>`).join('')}</ol>`
+      + `<div style="font-size:11.5pt;font-weight:800;line-height:1.45">ระเบียบการจองห้องพัก</div><ol style="margin:.5mm 0 0;padding-left:4.5mm;font-size:10.5pt;line-height:1.5">${pol.map(t => `<li>${t}</li>`).join('')}</ol>`
       + `<div style="display:flex;margin-top:2mm">${sign('ผู้รับจอง', agent)}</div>`
       + foot('เอกสารนี้เป็นหลักฐานการรับจองห้องพัก<br>กรุณานำมาแสดงในวันเข้ารับการรักษา'));
   }
   const sel = ITEMS.map((it, i) => [it, F.items[i]]).filter(([, x]) => x.on);
   const items = sel.length ? sel.map(([it, x], k) => `<div style="padding:.8mm 0;border-bottom:.25mm dotted #000;line-height:1.45">
-      <div style="font-size:9pt;font-weight:700">${k + 1}. ${esc(it[0])}</div>
-      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:7.8pt">ราคาปกติ ${it[1].toLocaleString('th-TH')}</span><span style="font-size:10pt;font-weight:800">${x.v > 0 ? money(x.v) : '-'}</span></div></div>`).join('')
-    : `<div style="text-align:center;font-size:8.5pt;padding:1.5mm 0">ไม่มีรายการเรียกเก็บส่วนเกิน</div>`;
+      <div style="font-size:11.5pt;font-weight:700">${k + 1}. ${esc(it[0])}</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:10pt">ราคาปกติ ${it[1].toLocaleString('th-TH')}</span><span style="font-size:13pt;font-weight:800">${x.v > 0 ? money(x.v) : '-'}</span></div></div>`).join('')
+    : `<div style="text-align:center;font-size:11pt;padding:1.5mm 0">ไม่มีรายการเรียกเก็บส่วนเกิน</div>`;
   const qrAmt = pay === 'โอน' ? F.total : F.tr, showQr = pay === 'โอน' || (sp && F.tr > 0);
   const total = `<div style="border:.5mm solid #000;border-radius:1.5mm;padding:1.5mm 2.5mm;margin-top:2mm">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;line-height:1.35"><span style="font-size:9.5pt;font-weight:800">ยอดชำระสุทธิ</span><span style="font-size:15pt;font-weight:800">${money(F.total)} <span style="font-size:8.5pt">บาท</span></span></div>
-      <div style="font-size:8pt;line-height:1.4;text-align:right">(${THB(F.total)})</div>
-      ${sp ? `<div style="font-size:8.5pt;line-height:1.45;margin-top:.8mm;border-top:.25mm dotted #000;padding-top:.8mm;display:flex;justify-content:space-between"><span>โอน <b>${money(F.tr)}</b></span><span>เงินสด <b>${money(F.cs)}</b></span></div>` : ''}</div>`;
-  const qr = showQr ? `${hr()}<div style="text-align:center;line-height:1.4"><div style="font-size:10pt;font-weight:800">สแกนจ่ายผ่าน Thai QR Payment</div>
-      <div style="font-size:8pt">ยอดเงินขึ้นอัตโนมัติ ${money(qrAmt)} บาท</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;line-height:1.35"><span style="font-size:12pt;font-weight:800">ยอดชำระสุทธิ</span><span style="font-size:18pt;font-weight:800">${money(F.total)} <span style="font-size:11pt">บาท</span></span></div>
+      <div style="font-size:10.5pt;line-height:1.4;text-align:right">(${THB(F.total)})</div>
+      ${sp ? `<div style="font-size:11pt;line-height:1.45;margin-top:.8mm;border-top:.25mm dotted #000;padding-top:.8mm;display:flex;justify-content:space-between"><span>โอน <b>${money(F.tr)}</b></span><span>เงินสด <b>${money(F.cs)}</b></span></div>` : ''}</div>`;
+  const qr = showQr ? `${hr()}<div style="text-align:center;line-height:1.4"><div style="font-size:13pt;font-weight:800">สแกนจ่ายผ่าน Thai QR Payment</div>
+      <div style="font-size:10.5pt">ยอดเงินขึ้นอัตโนมัติ ${money(qrAmt)} บาท</div>
       <div style="display:flex;justify-content:center;margin:1.5mm 0">${payQrHtml(qrAmt, '42mm')}</div>
-      <div style="font-size:9pt;font-weight:800">${PAY_NAME}</div><div style="font-size:7.8pt">${PAY_ACC}</div><div style="font-size:7pt;overflow-wrap:anywhere">อ้างอิง ${PAY_REF}</div></div>` : '';
+      <div style="font-size:11.5pt;font-weight:800">${PAY_NAME}</div><div style="font-size:10pt">${PAY_ACC}</div><div style="font-size:9.5pt;overflow-wrap:anywhere">อ้างอิง ${PAY_REF}</div></div>` : '';
   return wrap(head + info + hr()
-    + `<div style="display:flex;justify-content:space-between;font-size:8pt;font-weight:800;line-height:1.4"><span>รายการ</span><span>ส่วนเกิน (บาท)</span></div>${items}`
+    + `<div style="display:flex;justify-content:space-between;font-size:10.5pt;font-weight:800;line-height:1.4"><span>รายการ</span><span>ส่วนเกิน (บาท)</span></div>${items}`
     + total + qr + hr()
     + `<div style="display:flex;gap:1mm">${sign('ผู้ชำระเงิน', '')}${sign('ผู้รับเงิน', F.cashier || agent)}</div>`
     + hnQr

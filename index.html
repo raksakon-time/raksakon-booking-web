@@ -294,6 +294,7 @@ body.ipd .form-fold{background:#0E7C7B!important}
 .xv-tag{display:inline-block;font-size:.7rem;font-weight:800;color:#fff;background:#6C3CE1;border-radius:6px;padding:0 7px;line-height:1.6}.room.xv{background:#F6F2FF!important;border-color:#cbb8f5!important}.pt.xvp{background:#F6F2FF;border-radius:8px;padding:4px 6px}
 .rel-f{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.9rem}.rel-f select{width:auto;padding-right:1.8rem}.relc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:150px}.relc .rel-lb{white-space:nowrap;font-size:.85rem;margin:0}.relc .rel-n{width:auto;padding:.1rem 1.6rem .1rem .4rem}.relc .rel-pr{display:none}.relc.saving{opacity:.55;pointer-events:none}@media print{#rep .tbl .relc .rel-lb,#rep .tbl .relc .rel-n{display:none!important}#rep .tbl .relc .rel-pr{display:inline;font-weight:700}}
 .bb-kind.ticker{background:#E8F6F5;color:#0E7C7B}.bb-thumb.tick{display:flex;align-items:center;justify-content:center;background:#F3F0FC;color:#6C3CE1}.bb-thumb.tick svg{width:34px;height:34px}
+.bb-kind.slip{background:#FFF7E6;color:#B45309}
 body{background:var(--lav)!important;color:var(--ink)}
 #main::before,#rep::before{background:linear-gradient(160deg,#5B2ED6 0%,#7C4DFF 55%,#A383FF 100%)!important;height:230px!important;border-radius:0 0 36px 36px!important}
 .appbar{background:transparent!important;box-shadow:none!important}
@@ -609,6 +610,7 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
               <button type="button" role="menuitem" onclick="rmGo('cancel')"><i data-ic="cancel"></i> ยกเลิกผ่าตัด</button>
               <button type="button" role="menuitem" onclick="rmGo('label')"><i data-ic="sign"></i> ป้ายหน้าห้อง</button>
               <button type="button" role="menuitem" onclick="rmGo('food')"><i data-ic="food"></i> รายงานอาหารผู้ป่วย</button>
+              <button type="button" role="menuitem" onclick="rmTray()"><i data-ic="print"></i> ใบติดถาดอาหาร 80×50</button>
             </div>
           </div>
         </div>
@@ -630,6 +632,7 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
     <button class="btn btn-primary" id="bbAddRoom" onclick="bbEdit(null,'room')"><i data-ic="bed"></i> เพิ่มห้องพัก</button>
     <button class="btn btn-outline-primary" onclick="bbEdit(null,'poster')"><i data-ic="screen"></i> เพิ่มโปสเตอร์ / โฆษณา</button>
     <button class="btn btn-outline-primary" onclick="bbEdit(null,'ticker')"><i data-ic="megaphone"></i> เพิ่มข้อความแถบวิ่ง</button>
+    <button class="btn btn-outline-primary" id="bbAddSlip" onclick="bbEdit(null,'slip')"><i data-ic="print"></i> เพิ่มโฆษณาท้ายใบจอง 80 มม.</button>
     <span id="bbSum" class="ms-auto text-secondary small"></span>
   </div>
   <div class="bb-help small text-secondary mb-3" id="bbHelp">ภาพวนบนจอลูกค้าตามลำดับด้านล่าง (กด ▲▼ เพื่อสลับ) · จอลูกค้าอัปเดตเองภายใน 5 นาที · ห้องพักที่ "ผูก" กับประเภทห้อง จะแสดงเป็นรูปห้องที่ท่านจองตอนชำระเงิน</div>
@@ -648,7 +651,7 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
       <div class="d-flex flex-wrap align-items-center gap-2">
         <div id="rBatch" class="d-flex flex-wrap gap-2"></div>
         <select class="form-select form-select-sm w-auto" id="rGrp" onchange="renderReport()" aria-label="เลือกกลุ่มผู้จ่ายอาหาร" style="display:none"><option value="all">ทั้งหมด</option><option value="nutri">แผนกโภชนาการ (1201–1209, 301–309)</option><option value="out">Out source (201–214)</option></select>
-        <button class="btn btn-sm btn-primary" id="rTray" onclick="trayPrint()" style="display:none" title="พิมพ์ใบติดถาดอาหาร 80×50 มม."><i data-ic="print"></i> ใบติดถาด 80×50</button>
+        <button class="btn btn-sm btn-primary" id="rTray" onclick="trayPrint($('rDate').value)" style="display:none" title="พิมพ์ใบติดถาดอาหาร 80×50 มม."><i data-ic="print"></i> ใบติดถาด 80×50</button>
         <input type="date" class="form-control w-auto" id="rDate" onchange="renderReport()" aria-label="วันที่รายงาน">
         <button class="btn btn-sm btn-outline-primary" id="rAll" onclick="$('rDate').value='';renderReport()"><i data-ic="list"></i> ดูทั้งหมด</button>
         <select class="form-select form-select-sm w-auto" id="paper" onchange="paper=this.value;setPage(paper)" aria-label="ขนาดกระดาษ"></select>
@@ -1061,12 +1064,12 @@ function cdSet(html, kf = '') {
 const bbToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const bbShowing = (b, t = bbToday()) => b.active && (b.images || []).length && (!b.start || b.start <= t) && (!b.end || b.end >= t);
 const tkShowing = (b, t = bbToday()) => b.kind === 'ticker' && b.active && !!b.title && (!b.start || b.start <= t) && (!b.end || b.end >= t);   // ข้อความแถบวิ่ง (ไม่มีภาพ)
-const bbLive = b => b.kind === 'ticker' ? tkShowing(b) : bbShowing(b);
+const bbLive = b => b.kind === 'ticker' ? tkShowing(b) : b.kind === 'slip' ? slipShowing(b) : bbShowing(b);
 const bbSlide = b => b.kind === 'poster' ? {poster: true, img: 'bb:' + b.images[0], sec: b.sec}
   : {no: b.no || '', name: b.title, bld: b.bld, en: b.en, price: b.price, priceNote: b.priceNote, img: 'bb:' + b.images[0], th: b.images.slice(1).map(x => 'bb:' + x), am: b.am || [], sec: b.sec, roomType: b.roomType};
 async function cdLoadList() {   // โหลดรายการ + รูปที่ต้องใช้ · คืนค่า true ถ้ามีการเปลี่ยนแปลง
   let L; try { L = await gasRead('getBillboard'); } catch (e) { console.warn(e); return false; }
-  L = (Array.isArray(L) ? L : []).filter(b => siteOf(b) === 'sp');   // จอลูกค้า = เฉพาะบอร์ดตาศุภมิตร
+  L = (Array.isArray(L) ? L : []).filter(b => siteOf(b) === 'sp' && b.kind !== 'slip');   // จอลูกค้า = เฉพาะบอร์ดตาศุภมิตร
   const changed = JSON.stringify(L) !== JSON.stringify(CD_LIST); CD_LIST = L;
   const need = CD_LIST.filter(b => bbShowing(b) || (b.kind === 'room' && b.roomType)).flatMap(b => b.images || []);
   await Promise.all(need.map(bbImg));
@@ -1177,7 +1180,7 @@ let BB_SITE = 'sp', BB_HELP = '';
 const bbView = () => BB.filter(b => siteOf(b) === BB_SITE);
 function bbSite(s) {
   BB_SITE = s; document.querySelectorAll('.bbt').forEach(b => { const on = b.dataset.s === s; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  BB_HELP = BB_HELP || $('bbHelp').innerHTML; $('bbAddRoom').style.display = s === 'ipd' ? 'none' : '';
+  BB_HELP = BB_HELP || $('bbHelp').innerHTML; $('bbAddRoom').style.display = $('bbAddSlip').style.display = s === 'ipd' ? 'none' : '';
   $('bbHelp').innerHTML = s === 'ipd' ? 'โปสเตอร์วนฝั่งซ้ายของจอพยาบาล ผู้ป่วยในรักษ์สกล ตามลำดับด้านล่าง (กด ▲▼ เพื่อสลับ) · ภาพแนวตั้งพอดีที่สุด · จอพยาบาลอัปเดตเองภายใน 5 นาที · ไม่ขึ้นบนจอของตาศุภมิตร' : BB_HELP;
   const pb = document.querySelector('[onclick="bbPreview()"]'); if (pb) pb.innerHTML = s === 'ipd' ? `${ic('nurse')} ดูตัวอย่างจอพยาบาล` : `${ic('screen')} ดูตัวอย่างจอลูกค้า`;
   bbRender();
@@ -1187,7 +1190,7 @@ const bbErr = e => { const m = (e && e.message) || String(e); return /auth\/driv
 function bbStatus(b) {
   const t = bbToday();
   if (!b.active) return ['off', 'ปิดอยู่'];
-  if (b.kind !== 'ticker' && !(b.images || []).length) return ['warn', 'ยังไม่มีภาพ'];
+  if (b.kind !== 'ticker' && b.kind !== 'slip' && !(b.images || []).length) return ['warn', 'ยังไม่มีภาพ'];
   if (b.start && b.start > t) return ['wait', `เริ่ม ${bbThaiDate(b.start)}`];
   if (b.end && b.end < t) return ['off', 'หมดเวลาแสดง'];
   return ['on', 'กำลังแสดง'];
@@ -1212,13 +1215,13 @@ function bbRender() {
   }
   L.innerHTML = V.map((b, vi) => { const i = BB.indexOf(b);
     const [st, stTxt] = bbStatus(b), room = b.kind === 'room';
-    const meta = [room ? (b.price ? `${esc(b.price)} บาท/คืน` : 'ไม่ต้องชำระส่วนเกิน') : '', b.kind === 'ticker' ? 'แถบวิ่งล่างจอพยาบาล' : `แสดง ${b.sec} วินาที`,
+    const meta = [room ? (b.price ? `${esc(b.price)} บาท/คืน` : 'ไม่ต้องชำระส่วนเกิน') : '', b.kind === 'ticker' ? 'แถบวิ่งล่างจอพยาบาล' : b.kind === 'slip' ? (b.priceNote ? esc(b.priceNote.slice(0, 40)) + (b.priceNote.length > 40 ? '…' : '') : 'ภาพอย่างเดียว') : `แสดง ${b.sec} วินาที`,
       b.start || b.end ? `${bbThaiDate(b.start) || 'ตอนนี้'} – ${bbThaiDate(b.end) || 'ไม่กำหนด'}` : 'แสดงทุกวัน',
       room && b.roomType ? `ผูกกับ: ${esc((BB_TYPES.find(x => x[0] === b.roomType) || ['', ''])[1].replace(/ \(.*/, ''))}` : ''].filter(Boolean).join(' · ');
     return `<div class="bb-item${st === 'on' ? '' : ' dim'}">
       <div class="bb-ord"><button class="btn btn-sm btn-light" onclick="bbMove(${i},-1)" ${vi ? '' : 'disabled'} aria-label="เลื่อนขึ้น">▲</button><b>${vi + 1}</b><button class="btn btn-sm btn-light" onclick="bbMove(${i},1)" ${vi < V.length - 1 ? '' : 'disabled'} aria-label="เลื่อนลง">▼</button></div>
       ${b.kind === 'ticker' ? `<div class="bb-thumb tick">${ic('megaphone')}</div>` : ''}<div class="bb-thumb${room ? '' : ' poster'}"${b.kind === 'ticker' ? ' style="display:none"' : ''}>${b.images && b.images[0] ? `<img data-fid="${esc(b.images[0])}" alt="">` : `<span>ไม่มีภาพ</span>`}</div>
-      <div class="bb-info"><div class="d-flex align-items-center gap-2 flex-wrap"><span class="bb-kind ${b.kind}">${room ? 'ห้องพัก' : b.kind === 'ticker' ? 'ข้อความแถบวิ่ง' : 'โปสเตอร์ / โฆษณา'}</span><b class="fs-6">${room && b.no ? esc(b.no) + ' · ' : ''}${esc(b.title) || '(ไม่มีชื่อ)'}</b><span class="bb-st ${st}">${stTxt}</span></div>
+      <div class="bb-info"><div class="d-flex align-items-center gap-2 flex-wrap"><span class="bb-kind ${b.kind}">${room ? 'ห้องพัก' : b.kind === 'ticker' ? 'ข้อความแถบวิ่ง' : b.kind === 'slip' ? 'ท้ายใบจอง 80 มม.' : 'โปสเตอร์ / โฆษณา'}</span><b class="fs-6">${room && b.no ? esc(b.no) + ' · ' : ''}${esc(b.title) || '(ไม่มีชื่อ)'}</b><span class="bb-st ${st}">${stTxt}</span></div>
         <small class="text-secondary d-block mt-1">${meta}</small>${room ? `<small class="text-secondary d-block">${(b.images || []).length} ภาพ · ${(b.am || []).map(a => esc(a[1])).join(', ')}</small>` : ''}</div>
       <div class="bb-act"><div class="form-check form-switch m-0" title="เปิด/ปิดการแสดง"><input class="form-check-input" type="checkbox" role="switch" ${b.active ? 'checked' : ''} onchange="bbToggle(${i},this)" aria-label="แสดงบนจอลูกค้า"></div>
         <button class="btn btn-sm btn-outline-primary" onclick="bbEdit(${i})">${ic('edit')} แก้ไข</button><button class="btn btn-sm btn-outline-danger" onclick="bbDel(${i})">${ic('trash')} ลบ</button></div></div>`;
@@ -1285,9 +1288,9 @@ function bbEditTick(i) {
 }
 function bbEdit(i, kind) {
   if ((i == null ? kind : BB[i].kind) === 'ticker') return bbEditTick(i);
-  const old = i == null ? null : BB[i], k = old ? old.kind : kind, room = k === 'room';
+  const old = i == null ? null : BB[i], k = old ? old.kind : kind, room = k === 'room', slip = k === 'slip';
   const b = old ? {...old} : {kind: k, site: BB_SITE === 'ipd' ? 'ipd' : '', active: true, sec: room ? 9 : 12, title: '', no: '', bld: '', en: '', price: '', priceNote: room ? 'รวมค่าอาหารและค่าการพยาบาลแล้ว' : '', am: room ? BB_AM.slice(0, 6) : [], images: [], roomType: '', start: '', end: ''};
-  const fresh = new Set(), slots = room ? ['รูปหลัก (ภาพใหญ่)', 'รูปย่อ 1', 'รูปย่อ 2', 'รูปย่อ 3'] : [siteOf(b) === 'ipd' ? 'ภาพโปสเตอร์ (แนวตั้ง เช่น 1080×1600 พอดีจอพยาบาลที่สุด)' : 'ภาพโปสเตอร์ (แนวตั้ง 1080×1920 พอดีจอที่สุด)'];
+  const fresh = new Set(), slots = slip ? ['ภาพโฆษณา (ไม่บังคับ · แนวนอนพอดีที่สุด)'] : room ? ['รูปหลัก (ภาพใหญ่)', 'รูปย่อ 1', 'รูปย่อ 2', 'รูปย่อ 3'] : [siteOf(b) === 'ipd' ? 'ภาพโปสเตอร์ (แนวตั้ง เช่น 1080×1600 พอดีจอพยาบาลที่สุด)' : 'ภาพโปสเตอร์ (แนวตั้ง 1080×1920 พอดีจอที่สุด)'];
   const amOn = new Map((b.am || []).map(a => [a[0], a[1]]));
   const f = (id, label, input, cls = 'col-sm-6') => `<div class="${cls}"><label class="form-label small fw-semibold mb-1" for="${id}">${label}</label>${input}</div>`;
   const html = `<div class="bb-form text-start">
@@ -1301,13 +1304,13 @@ function bbEdit(i, kind) {
         + f('bbNote', 'ข้อความใต้ราคา', `<input id="bbNote" class="form-control" maxlength="80" value="${esc(b.priceNote)}">`) + f('bbType', 'แสดงรูปนี้ตอนชำระเงิน เมื่อผู้ป่วยจองห้อง', `<select id="bbType" class="form-select">${BB_TYPES.map(([v, t]) => `<option value="${v}" ${b.roomType === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`)
         + `<div class="col-12"><label class="form-label small fw-semibold mb-1">สิ่งอำนวยความสะดวก (เลือกได้สูงสุด 9 · แก้ข้อความได้)</label><div class="bb-am">${BB_AM.map(([key, t]) => `<label class="bb-am-i"><input type="checkbox" class="form-check-input" value="${key}" ${amOn.has(key) ? 'checked' : ''}> ${cdI(key)}<input type="text" class="form-control form-control-sm" maxlength="40" value="${esc(amOn.get(key) || t)}"></label>`).join('')}</div></div>`
         : f('bbTitle', 'ชื่อเรียก (ไว้ดูในรายการ ไม่แสดงบนจอ) *', `<input id="bbTitle" class="form-control" maxlength="60" value="${esc(b.title)}" placeholder="เช่น โปรตรวจสุขภาพ ธ.ค.">`, 'col-12')}
-      ${f('bbSec', 'แสดงนาน (วินาที)', `<input id="bbSec" type="number" min="4" max="60" class="form-control" value="${b.sec}">`, 'col-4')}
+      ${slip ? f('bbNote', 'ข้อความประชาสัมพันธ์ (พิมพ์ใต้ภาพ · ไม่บังคับ · ขึ้นบรรทัดใหม่ได้)', `<textarea id="bbNote" class="form-control" rows="3" maxlength="300" placeholder="เช่น โปรแกรมตรวจสุขภาพตาประจำปี ลด 20% ถึง 31 ธ.ค. โทร 042 712 800">${esc(b.priceNote)}</textarea>`, 'col-12') : f('bbSec', 'แสดงนาน (วินาที)', `<input id="bbSec" type="number" min="4" max="60" class="form-control" value="${b.sec}">`, 'col-4')}
       ${f('bbStart', 'เริ่มแสดง (ว่าง = ทันที)', `<input id="bbStart" type="date" class="form-control" value="${esc(b.start)}">`, 'col-4')}
       ${f('bbEnd', 'สิ้นสุด (ว่าง = ไม่กำหนด)', `<input id="bbEnd" type="date" class="form-control" value="${esc(b.end)}">`, 'col-4')}
-      <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="bbActive" ${b.active ? 'checked' : ''}><label class="form-check-label" for="bbActive">แสดงบนจอลูกค้า</label></div></div>
+      <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="bbActive" ${b.active ? 'checked' : ''}><label class="form-check-label" for="bbActive">${slip ? 'พิมพ์ท้ายใบจอง 80 มม.' : 'แสดงบนจอลูกค้า'}</label></div></div>
     </div></div>`;
   const ups = new Set();
-  Swal.fire({title: `${room ? ic('bed') : ic('screen')} ${old ? 'แก้ไข' : 'เพิ่ม'}${room ? 'ห้องพัก' : 'โปสเตอร์ / โฆษณา'}`, html, width: 860, showCancelButton: true, allowOutsideClick: false,
+  Swal.fire({title: `${room ? ic('bed') : ic(slip ? 'print' : 'screen')} ${old ? 'แก้ไข' : 'เพิ่ม'}${room ? 'ห้องพัก' : slip ? 'โฆษณาท้ายใบจอง 80 มม.' : 'โปสเตอร์ / โฆษณา'}`, html, width: 860, showCancelButton: true, allowOutsideClick: false,
     confirmButtonText: `${ic('save')} บันทึก`, cancelButtonText: 'ยกเลิก', confirmButtonColor: '#6C3CE1', cancelButtonColor: '#8E88A6', customClass: {popup: 'rounded-4 bb-pop'},
     didOpen: pop => {
       pop.querySelectorAll('.bb-slot').forEach(sl => {
@@ -1321,7 +1324,7 @@ function bbEdit(i, kind) {
           const file = inp.files[0]; inp.value = ''; if (!file) return;
           sl.classList.add('up'); let p;
           try {
-            const uri = await bbResize(file, room ? 1600 : 1080, room ? 1600 : 1920);
+            const uri = await bbResize(file, slip ? 576 : room ? 1600 : 1080, slip ? 900 : room ? 1600 : 1920);   // ท้ายใบเสร็จ: กว้าง 576 จุด = 72 มม. ที่ 203 dpi
             im.src = uri;
             p = gas('bbUpload', ADMIN_PIN, uri, (pop.querySelector('#bbTitle').value || 'billboard').slice(0, 40)); ups.add(p);
             const id = await p; BB_SRC[id] = uri; fresh.add(id); sl.dataset.fid = id;
@@ -1342,14 +1345,15 @@ function bbEdit(i, kind) {
       if (room) Object.assign(it, {no: v('bbNo').trim(), bld: v('bbBld').trim(), en: v('bbEn').trim(), price: v('bbPrice').trim(), priceNote: v('bbNote').trim(), roomType: v('bbType'),
         am: [...pop.querySelectorAll('.bb-am-i')].filter(l => l.querySelector('input[type=checkbox]').checked).map(l => [l.querySelector('input[type=checkbox]').value, l.querySelector('input[type=text]').value.trim()])});
       if (!it.title) { Swal.showValidationMessage(room ? 'กรุณากรอกชื่อห้อง' : 'กรุณาตั้งชื่อเรียกโปสเตอร์'); return false; }
-      if (!images.length || !pop.querySelector('.bb-slot.main').dataset.fid) { Swal.showValidationMessage(room ? 'กรุณาเลือกรูปหลัก' : 'กรุณาเลือกภาพโปสเตอร์'); return false; }
+      if (slip) { it.priceNote = v('bbNote').trim(); if (!images.length && !it.priceNote) { Swal.showValidationMessage('ใส่ภาพหรือข้อความอย่างน้อย 1 อย่าง'); return false; } }
+      else if (!images.length || !pop.querySelector('.bb-slot.main').dataset.fid) { Swal.showValidationMessage(room ? 'กรุณาเลือกรูปหลัก' : 'กรุณาเลือกภาพโปสเตอร์'); return false; }
       if (it.start && it.end && it.end < it.start) { Swal.showValidationMessage('วันสิ้นสุดต้องไม่ก่อนวันเริ่มแสดง'); return false; }
       if (it.sec < 4 || it.sec > 60) { Swal.showValidationMessage('เวลาแสดง 4–60 วินาที'); return false; }
       try { BB = await gas('bbSave', ADMIN_PIN, it); images.forEach(x => fresh.delete(x)); return true; }
       catch (e) { Swal.showValidationMessage('บันทึกไม่สำเร็จ: ' + (e.message || e)); return false; }
     }}).then(r => {
       if (fresh.size) gas('bbTrash', ADMIN_PIN, [...fresh]).catch(() => {});   // ภาพที่อัปโหลดแต่ไม่ได้ใช้
-      if (r.isConfirmed) { bbRender(); toast(siteOf(b) === 'ipd' ? 'บันทึกแล้ว · จอพยาบาลอัปเดตภายใน 5 นาที' : 'บันทึกบิลบอร์ดแล้ว · จอลูกค้าอัปเดตภายใน 5 นาที'); }
+      if (r.isConfirmed) { bbRender(); toast(slip ? 'บันทึกแล้ว · พิมพ์ในใบจอง 80 มม. ใบถัดไป' : siteOf(b) === 'ipd' ? 'บันทึกแล้ว · จอพยาบาลอัปเดตภายใน 5 นาที' : 'บันทึกบิลบอร์ดแล้ว · จอลูกค้าอัปเดตภายใน 5 นาที'); }
     });
 }
 async function bbImport() {   // ย้ายห้องพักชุดเดิม (ในโค้ด + ไฟล์ RoomPhotos) เข้าระบบบิลบอร์ด
@@ -1400,7 +1404,7 @@ function reviewBooking(f, doSave) {
       Swal.getConfirmButton().after(pbtn);
       pbtn80 = document.createElement('button'); pbtn80.type = 'button'; pbtn80.className = 'rv-btn rv-print';   // ใบจองเครื่องพิมพ์ความร้อน 80 มม.
       pbtn80.innerHTML = `${ic('print')} พิมพ์ 80 มม.`; pbtn80.disabled = true; pbtn80.title = 'กดบันทึกก่อน จึงพิมพ์ใบจองได้';
-      pbtn80.onclick = () => printThermal(thermalSlipHtml(bookingSlip(f)));
+      pbtn80.onclick = () => thermalGo(bookingSlip(f));
       pbtn.after(pbtn80);
     },
     preConfirm: async () => {
@@ -1754,7 +1758,7 @@ const ROOM_ORD = Object.fromEntries(FLOORS.flatMap(([fl, rs], i) => rs.map((r, j
 const FOOD_GRP = {all: ['ทั้งหมด', 'ผู้จ่ายอาหาร'], nutri: ['แผนกโภชนาการ', 'ผู้จ่ายอาหาร (แผนกโภชนาการ)'], out: ['Out source', 'ผู้จ่ายอาหาร (Out source)']};
 const foodGrp = () => ($('rGrp') && FOOD_GRP[$('rGrp').value]) ? $('rGrp').value : 'all';
 const foodIn = r => { const g = foodGrp(), b2 = FLOORS[0][1].includes(r); return g === 'all' || (g === 'out' ? b2 : !b2); };
-const foodList = d => active().filter(b => b.date === d && foodIn(b.room)).sort((a, b) => ((ROOM_ORD[a.room] || ['', 9e3])[1] - (ROOM_ORD[b.room] || ['', 9e3])[1]) || (a.bed || '').localeCompare(b.bed || ''));
+const foodList = d => active().filter(b => (SITE === 'ipd' ? b.date <= d : b.date === d) && foodIn(b.room)).sort((a, b) => ((ROOM_ORD[a.room] || ['', 9e3])[1] - (ROOM_ORD[b.room] || ['', 9e3])[1]) || (a.bed || '').localeCompare(b.bed || ''));
 const MEAL = '<div class="mealc"><span class="mealbox" role="img" aria-label="ช่องติ๊กเมื่อจ่ายแล้ว"></span></div>';
 const nextDay = d => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 // แพ้/งดอาหาร เก็บในคอลัมน์ O (Diet): '' = ไม่มี · '-' = ติ๊กแต่ไม่ระบุ · อื่นๆ = รายละเอียด
@@ -1814,7 +1818,8 @@ async function relTick(el) {
   if (cur === 'food') $('rFoot').innerHTML = REPORTS.food.foot($('rDate').value);
 }
 // จำนวนถาดต่อมื้อ: ผู้ป่วย 1 ถาด (งดอาหาร = ไม่มีถาด เว้นแต่ให้ญาติแทน) + อาหารญาติที่เพิ่ม
-const trayOf = b => { const r = relOf(b); return (r.sub || !isNpo(b) ? 1 : 0) + r.add; };
+const trayRel = b => SITE === 'ipd' ? relOf(b) : {sub: false, add: relMeals(b)};   // ตาศุภมิตร: ญาติจากตัวเลือก "อาหารให้ญาติ"
+const trayOf = b => { const r = trayRel(b); return (r.sub || !isNpo(b) ? 1 : 0) + r.add; };
 
 // ===== ใบติดถาดอาหาร 80×50 มม. (เท่าใบติดหน้าอก · ขาว-ดำ สำหรับเครื่องพิมพ์ความร้อน) =====
 const MEALS_IPD = [['เช้า', 'morning'], ['กลางวัน', 'noon'], ['เย็น', 'evening']];
@@ -1829,31 +1834,50 @@ function trayHtml(b, meal, d, kind, k, n) {   // kind: pt = ถาดผู้�
       <div style="flex:1;min-width:0;font-size:${rn.length > 9 ? '13pt' : '16pt'};font-weight:800;line-height:1.35;white-space:nowrap;overflow:hidden">ห้อง ${esc(rn)}</div>
       ${hasBed(b) ? `<div style="flex:none;width:14mm;height:8mm;display:flex;flex-direction:column;align-items:center;justify-content:center;border:.6mm solid #000;font-weight:800;line-height:1.15;border-radius:1.3mm"><div style="font-size:5.5pt;line-height:1.35">เตียง</div><div style="font-size:13pt">${esc(b.bed.replace('เตียง ', ''))}</div></div>` : ''}
     </div>
-    <div style="flex:none;display:flex;justify-content:space-between;align-items:center;background:#000;color:#fff;padding:0 2mm;font-weight:800;line-height:1.45"><span style="font-size:11.5pt">มื้อ${meal} · ${fd(d)}</span><span style="font-size:9pt;border:.35mm solid #fff;border-radius:1mm;padding:0 1.2mm;line-height:1.35">${tag}</span></div>
+    <div style="flex:none;display:flex;justify-content:space-between;align-items:center;background:#000;color:#fff;padding:.5mm 2mm .1mm;font-weight:800;line-height:1.5"><span style="font-size:11.5pt">มื้อ${meal} · ${fd(d)}</span><span style="font-size:9pt;border:.35mm solid #fff;border-radius:1mm;padding:0 1.2mm;line-height:1.35">${tag}</span></div>
     <div style="flex:none;padding:.6mm 2.2mm 0;font-size:${nfz};font-weight:800;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${rel ? 'ญาติของ ' : ''}${esc(nm)}</div>
     <div style="flex:none;padding:0 2.2mm;font-size:7pt;font-weight:700;line-height:1.3">HN ${esc(maskHN(b.hn))}${kind === 'sub' ? ' · ผู้ป่วยงดอาหาร' : ''}</div>
     <div style="flex:1;min-height:0;margin:1mm 2.2mm 1.4mm;border:${hot ? '.8mm' : '.35mm'} solid #000;border-radius:1.4mm;display:flex;align-items:center;gap:1.5mm;padding:0 2mm;overflow:hidden">
       ${hot ? '<span style="flex:none;font-size:13pt;font-weight:800">⚠</span>' : ''}<div style="font-size:${dv.length > 22 ? '11pt' : '14pt'};font-weight:800;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(dv)}</div></div>
   </div>`;
 }
-function trayLabels(meal, d) {   // ใบติดถาดทั้งหมดของมื้อนั้น ตามรายการในรายงานอาหาร (กลุ่มที่เลือกอยู่)
-  return foodList(d).flatMap(b => { const r = relOf(b), out = [];
-    if (r.sub) out.push(trayHtml(b, meal, d, 'sub'));
-    else if (!isNpo(b)) out.push(trayHtml(b, meal, d, 'pt'));
-    for (let i = 1; i <= r.add; i++) out.push(trayHtml(b, meal, d, 'rel', i, r.add));
+function trayLabels(meal, d, ld = d) {   // d = วันที่ของรายการ · ld = วันที่พิมพ์บนใบ (เช้าก่อน D/C = วันรุ่งขึ้น)   // ใบติดถาดทั้งหมดของมื้อนั้น ตามรายการในรายงานอาหาร (กลุ่มที่เลือกอยู่)
+  return foodList(d).flatMap(b => { const r = trayRel(b), out = [], pb = /^อาหารให้ญาติ/.test(b.diet || '') ? {...b, diet: ''} : b;
+    if (r.sub) out.push(trayHtml(b, meal, ld, 'sub'));
+    else if (!isNpo(b)) out.push(trayHtml(pb, meal, ld, 'pt'));
+    for (let i = 1; i <= r.add; i++) out.push(trayHtml(b, meal, ld, 'rel', i, r.add));
     return out; });
 }
-function trayPrint() {
-  const d = $('rDate').value, L = foodList(d), n = L.reduce((a, b) => a + trayOf(b), 0);
-  if (!n) return msg('info', 'ไม่มีถาดอาหาร', 'วันที่เลือกไม่มีผู้ป่วยที่ต้องจ่ายอาหาร');
+// ใบติดถาด: เมนูรายงาน + ปุ่มในรายงานอาหาร · เลือกวันที่ (และกลุ่ม) แล้วเลือกมื้อ
+// ผู้ป่วยใน: เช้า กลางวัน เย็น วันเดียวกัน · ตาศุภมิตร: กลางวัน เย็น (วันเข้าพัก) และเช้าวันรุ่งขึ้นก่อน D/C
+function trayPrint(d0) {
+  const ipd = SITE === 'ipd', M = ipd ? [['เช้า', 0], ['กลางวัน', 0], ['เย็น', 0]] : [['กลางวัน', 0], ['เย็น', 0], ['เช้า', 1]];
+  let dd = d0 || today();
   Swal.fire({
     title: `${ic('print')} พิมพ์ใบติดถาดอาหาร`, showConfirmButton: false, showCloseButton: true, customClass: {popup: 'rounded-4'},
-    html: `<div class="text-muted mb-3">${fd(d)} · ${n} ถาดต่อมื้อ · ขนาด 80×50 มม. (1 ใบต่อ 1 ถาด)</div><div class="d-grid gap-2">
-      ${MEALS_IPD.map(([m]) => `<button type="button" class="btn btn-primary btn-lg" onclick="window.__tm='${m}';Swal.close()">มื้อ${m}</button>`).join('')}</div>`,
+    html: `<div class="text-start mb-3"><label class="form-label small fw-semibold mb-1" for="tmDate">${ipd ? 'วันที่จ่ายอาหาร' : 'วันที่เข้าพัก'}</label><input type="date" id="tmDate" class="form-control" value="${dd}">
+      ${ipd ? '' : `<label class="form-label small fw-semibold mb-1 mt-2" for="tmGrp">กลุ่ม</label><select id="tmGrp" class="form-select">${Object.entries(FOOD_GRP).map(([k, v]) => `<option value="${k}"${k === foodGrp() ? ' selected' : ''}>${v[0]}</option>`).join('')}</select>`}
+      <div class="small text-muted mt-2" id="tmSum"></div></div>
+      <div class="d-grid gap-2">${M.map(([m], i) => `<button type="button" class="btn btn-primary btn-lg" onclick="window.__tm=${i};Swal.close()">มื้อ${m}<small class="d-block fw-normal" id="tmD${i}"></small></button>`).join('')}</div>`,
     willOpen: () => { window.__tm = null; },
-    didClose: () => { const m = window.__tm; window.__tm = null; if (m) printArea(trayLabels(m, d).map(h => `<div class="pbk">${h}</div>`).join(''), '80mm 50mm'); }
+    didOpen: pop => {
+      const upd = () => {
+        dd = pop.querySelector('#tmDate').value || today(); if (!ipd) $('rGrp').value = pop.querySelector('#tmGrp').value;
+        const n = foodList(dd).reduce((a, b) => a + trayOf(b), 0);
+        pop.querySelector('#tmSum').textContent = n ? `${n} ถาดต่อมื้อ · ขนาด 80×50 มม. (1 ใบต่อ 1 ถาด)` : 'วันนี้ไม่มีผู้ป่วยที่ต้องจ่ายอาหาร';
+        M.forEach(([, off], i) => { pop.querySelector('#tmD' + i).textContent = fd(off ? nextDay(dd) : dd) + (off ? ' · ก่อน D/C' : ''); });
+      };
+      pop.querySelectorAll('#tmDate, #tmGrp').forEach(e => { e.onchange = upd; }); upd();
+    },
+    didClose: () => {
+      const i = window.__tm; window.__tm = null; if (i == null) return;
+      const [m, off] = M[i], L = trayLabels(m, dd, off ? nextDay(dd) : dd);
+      if (!L.length) return msg('info', 'ไม่มีถาดอาหาร', 'วันที่เลือกไม่มีผู้ป่วยที่ต้องจ่ายอาหาร');
+      printArea(L.map(h => `<div class="pbk">${h}</div>`).join(''), '80mm 50mm');
+    }
   });
 }
+function rmTray() { toggleRMenu(false); trayPrint(today()); }
 const REPORTS = {
   report: {t:'รายงานสถานะห้องพักผู้ป่วยประจำวัน', h:['ชั้น','ห้อง','เตียง','HN / ชื่อ-นามสกุล (อายุ)','สิทธิ์','แพทย์เจ้าของไข้','สถานะ'], rows: d => FLOORS.flatMap(([fl, rs]) => rs.flatMap(r => {
     if (LOCKED.includes(r)) return [[fl, r, '-', '<i class="text-muted">ผู้ป่วยทั่วไป (Admit)</i>', '-', '-', pill('ไม่ว่าง', '#6c757d')]];
@@ -1895,7 +1919,7 @@ function renderReport() {
   const R0 = REPORTS[cur]; if (!R0) return; const d = $('rDate').value, hide = cur === 'cancel' && role === 'records', n = hide ? 7 : 99;
   const R = {...R0, h: R0.h.slice(0, n), rows: x => R0.rows(x).map(r => r.slice(0, n)), foot: hide ? null : R0.foot};   // เวชระเบียน: ซ่อนช่องทาง/ยอดเงิน/ปุ่มใบรับคืนเงิน
   $('rGrp').style.display = cur === 'food' ? '' : 'none';
-  $('rTray').style.display = cur === 'food' && SITE === 'ipd' ? '' : 'none';   // ผู้ป่วยใน: พิมพ์ใบติดถาด
+  $('rTray').style.display = cur === 'food' ? '' : 'none';   // พิมพ์ใบติดถาด
   $('rTitle').textContent = R.t; $('rDateTxt').textContent = R.all && !d ? 'ทั้งหมด' : fd(d); $('rAll').style.display = R.all ? '' : 'none'; $('paper').value = paper;
   $('rHead').innerHTML = `<tr>${R.h.map(h => `<th>${h}</th>`).join('')}</tr>`;
   const rows = R.rows(d); $('rBody').innerHTML = rows.length ? rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${R.h.length}" class="text-center text-muted py-4">ไม่มีข้อมูลในวันที่เลือก</td></tr>`;
@@ -3331,6 +3355,20 @@ function refundHtmlV2(b) {
     + `<div style="display:flex;gap:4mm;margin-top:3mm">${sign('ผู้รับเงินคืน', b.patient, 'ผู้ป่วย / ญาติ · วันที่ ........./........./.........')}${sign('ผู้จ่ายเงินคืน', agent, 'เจ้าหน้าที่การเงิน · วันที่ ........./........./.........')}</div>`
     + note('เอกสารนี้เป็นหลักฐานการคืนเงินกรณียกเลิกผ่าตัด โปรดเก็บไว้เป็นหลักฐาน'));
 }
+// ---------- โฆษณา / ประชาสัมพันธ์ท้ายใบเสร็จ 80 มม. (ผู้ดูแลระบบตั้งในหน้าบิลบอร์ด แท็บตาศุภมิตร) ----------
+const slipShowing = (b, t = bbToday()) => b.kind === 'slip' && b.active && !!((b.images || []).length || b.priceNote) && (!b.start || b.start <= t) && (!b.end || b.end >= t);
+let SLIP_ADS = [], SLIP_AT = 0;
+async function slipAdsLoad() {
+  if (Date.now() - SLIP_AT < 3e5) return SLIP_ADS;   // ใช้ชุดที่โหลดไว้ได้ 5 นาที
+  try {
+    const L = await gasRead('getBillboard'), P = (Array.isArray(L) ? L : []).filter(b => slipShowing(b) && siteOf(b) === 'sp');
+    await Promise.all(P.filter(b => (b.images || [])[0]).map(b => bbImg(b.images[0])));
+    SLIP_ADS = P.map(b => ({src: (b.images || [])[0] ? cdSrc('bb:' + b.images[0]) : '', text: b.priceNote || ''})).filter(a => a.src || a.text); SLIP_AT = Date.now();
+  } catch (e) { console.warn(e); }
+  return SLIP_ADS;
+}
+const slipAdsHtml = () => SLIP_ADS.map(a => `<div style="border-top:.35mm dashed #000;margin-top:2.5mm;padding-top:2.5mm;text-align:center">${a.src ? `<img src="${a.src}" alt="" style="width:100%;display:block;filter:grayscale(1) contrast(1.25)">` : ''}${a.text ? `<div style="font-size:11pt;font-weight:700;line-height:1.5;margin-top:${a.src ? '1.5mm' : '0'};white-space:pre-line;overflow-wrap:anywhere">${esc(a.text)}</div>` : ''}</div>`).join('');
+async function thermalGo(F) { await slipAdsLoad(); printThermal(thermalSlipHtml(F)); }
 // ---------- ใบจองแบบเครื่องพิมพ์ความร้อน 80 มม. (Xprinter · พิมพ์ได้กว้าง 72 มม. · ความยาวตามข้อมูล) ----------
 // ขาว-ดำล้วน ไม่มีพื้นสี (หัวพิมพ์ความร้อนพิมพ์สีเทาไม่ชัด) · ตัวอักษรหนา · เส้นประคั่นหมวด
 function thermalSlipHtml(F) {
@@ -3350,7 +3388,7 @@ function thermalSlipHtml(F) {
   const info = kv('ผู้ป่วย', esc(F.name), true) + kv('HN', esc(F.hn) || '-') + kv('วันที่เข้าพัก', fd(F.date)) + kv('ห้อง / เตียง', esc(dispRoom))
     + kv('สิทธิ์การรักษา', esc(F.rights) || '-') + kv('แพทย์', esc(docPub(F.doc)) || '-') + (rightsMode ? '' : kv('ชำระโดย', esc(pay) || '-'));
   const hnQr = `<div style="display:flex;align-items:center;justify-content:center;gap:3mm;margin-top:2mm">${qrSvg(F.hn, '15mm')}<div style="font-size:9.5pt;line-height:1.4">สแกน HN<br>ยืนยันตัวผู้ป่วย</div></div>`;
-  const foot = (t) => `${hr()}<div style="font-size:9.5pt;line-height:1.5;text-align:center">${t}</div><div style="text-align:center;font-size:10.5pt;font-weight:700;margin-top:1.5mm;line-height:1.4">ขอบคุณที่ไว้วางใจ<br>${HOSP()}</div>`;
+  const foot = (t) => `${hr()}<div style="font-size:9.5pt;line-height:1.5;text-align:center">${t}</div><div style="text-align:center;font-size:10.5pt;font-weight:700;margin-top:1.5mm;line-height:1.4">ขอบคุณที่ไว้วางใจ<br>${HOSP()}</div>${slipAdsHtml()}`;   // + โฆษณา/ประชาสัมพันธ์
   const wrap = body => `<div class="tslip" style="width:72mm;margin:0 auto;padding:1mm 0 6mm;box-sizing:border-box;font-family:Sarabun,sans-serif;color:#000;background:#fff">${body}</div>`;
 
   if (rightsMode) {
@@ -3379,19 +3417,21 @@ function thermalSlipHtml(F) {
   return wrap(head + info + hr()
     + `<div style="display:flex;justify-content:space-between;font-size:10.5pt;font-weight:800;line-height:1.4"><span>รายการ</span><span>ส่วนเกิน (บาท)</span></div>${items}`
     + total + qr + hr()
-    + `<div style="display:flex;gap:1mm">${sign('ผู้ชำระเงิน', '')}${sign('ผู้รับเงิน', F.cashier || agent)}</div>`
+    + `<div style="display:flex;padding:0 14mm">${sign('ผู้รับเงิน', F.cashier || agent)}</div>`
     + hnQr
     + foot('เอกสารนี้เป็นเพียงหลักฐานการชำระเงิน<br>ใบเสร็จรับเงินโรงพยาบาลออกให้<br>ในวันที่ผู้ป่วยออกจากโรงพยาบาล'));
 }
 // พิมพ์ความยาวตามข้อมูล: วัดความสูงจริงของใบ แล้วตั้งขนาดกระดาษ 80 มม. × ความสูงนั้น (เครื่องตัดกระดาษพอดี ไม่เปลืองม้วน)
-function printThermal(html) {
+async function printThermal(html) {
   const probe = document.createElement('div'); probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:80mm;visibility:hidden'; probe.innerHTML = html;
-  document.body.appendChild(probe); const mm = Math.ceil(probe.firstElementChild.getBoundingClientRect().height * 25.4 / 96) + 2; probe.remove();
+  document.body.appendChild(probe);
+  await Promise.all([...probe.querySelectorAll('img')].map(im => im.decode ? im.decode().catch(() => {}) : 0));   // รอภาพโฆษณาโหลดก่อนวัดความยาว
+  const mm = Math.ceil(probe.firstElementChild.getBoundingClientRect().height * 25.4 / 96) + 2; probe.remove();
   $('pa').innerHTML = html; document.body.classList.add('pa');
   $('pg').textContent = `@page{size:80mm ${mm}mm;margin:0}`;
   setTimeout(() => window.print(), 150);
 }
-function printThermalOf(id) { const b = DATA.find(x => x.id === id); if (b) printThermal(thermalSlipHtml(bookingSlip(b))); }
+function printThermalOf(id) { const b = DATA.find(x => x.id === id); if (b) thermalGo(bookingSlip(b)); }
 function printReceipt(src) {
   const F = src || {name: $('name').value, hn: $('hn').value, room: $('room').value, bed: $('bed').value, pay: $('pay').value, rights: $('rights').value.trim(),
     tr: +$('pT').value || 0, cs: +$('pC').value || 0, agent: $('agent').value, cashier: $('cashier').value, date: $('date').value, doc: $('doc').value,

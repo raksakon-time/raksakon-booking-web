@@ -1825,22 +1825,46 @@ const trayOf = b => { const r = trayRel(b); return (r.sub || !isNpo(b) ? 1 : 0) 
 
 // ===== ใบติดถาดอาหาร 80×50 มม. (เท่าใบติดหน้าอก · ขาว-ดำ สำหรับเครื่องพิมพ์ความร้อน) =====
 const MEALS_IPD = [['เช้า', 'morning'], ['กลางวัน', 'noon'], ['เย็น', 'evening']];
+// ใบติดถาดอาหาร 80×50 มม. แบบโรงพยาบาลเอกชน: ยืนยันตัว 2 อย่าง (ชื่อ-นามสกุล + HN) · รหัสอาหาร · แถบแพ้อาหาร · ช่องตรวจก่อนเสิร์ฟ
+function dietCode(dt) {   // [รหัส, ชื่ออาหาร, รายละเอียด, แพ้อาหาร]
+  dt = String(dt || '').trim();
+  if (!dt) return ['REG', 'อาหารปกติ', '', ''];
+  if (dt === '-') return ['SP', 'อาหารพิเศษ', '', ''];
+  const m = /^แพ้อาหาร\s*:?\s*(.*)$/.exec(dt); if (m) return ['REG', 'อาหารปกติ', '', m[1] || 'ไม่ระบุ'];
+  const k = dt.split(/[:：]/)[0].trim(), rest = dt.slice(k.length).replace(/^[:：]\s*/, '');
+  const T = [[/เหลวใส|น้ำใส/, 'CLEAR'], [/ปั่น|สายยาง|NG/i, 'BLEND'], [/เหลว/, 'LIQ'], [/อ่อน|ข้าวต้ม|โจ๊ก/, 'SOFT'], [/เบาหวาน/, 'DM'], [/ไต/, 'RENAL'], [/จืด|เค็ม|เกลือ|โซเดียม/, 'LOW Na'],
+    [/ไขมัน|หัวใจ/, 'LOW FAT'], [/เจ|มังสวิรัติ/, 'VEG'], [/ฮาลาล|อิสลาม|มุสลิม/, 'HALAL']];
+  const c = (T.find(([re]) => re.test(dt)) || [0, 'SP'])[1];
+  return [c, k, rest, ''];
+}
 function trayHtml(b, meal, d, kind, k, n) {   // kind: pt = ถาดผู้ป่วย · rel = ถาดญาติ k/n · sub = ให้ญาติแทน
-  const rn = roomName(b.room), nm = String(b.patient || '-').trim(), rel = kind !== 'pt';
-  const dt = String(b.diet || '').trim(), dv = rel ? 'อาหารปกติ (ญาติ)' : !dt ? 'อาหารปกติ' : dt === '-' ? 'อาหารพิเศษ' : dt, hot = !rel && !!dt;
-  const tag = kind === 'sub' ? 'ให้ญาติแทน' : kind === 'rel' ? `ถาดญาติ ${k}/${n}` : 'ถาดผู้ป่วย';
-  const nfz = (rel ? nm.length + 7 : nm.length) > 30 ? '10.5pt' : (rel ? nm.length + 7 : nm.length) > 22 ? '12pt' : '14pt';
-  return `<div style="width:80mm;height:50mm;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;font-family:Sarabun,sans-serif;color:#000;background:#fff;break-inside:avoid">
-    <div style="display:flex;align-items:center;height:10.5mm;flex:none;padding:0 1.2mm;gap:1.6mm">
-      <img src="${LOGO}" style="width:8mm;height:8mm;border-radius:1.4mm;object-fit:cover;filter:grayscale(1) contrast(1.8);flex:none">
-      <div style="flex:1;min-width:0;font-size:${rn.length > 9 ? '13pt' : '16pt'};font-weight:800;line-height:1.35;white-space:nowrap;overflow:hidden">ห้อง ${esc(rn)}</div>
-      ${hasBed(b) ? `<div style="flex:none;width:14mm;height:8mm;display:flex;flex-direction:column;align-items:center;justify-content:center;border:.6mm solid #000;font-weight:800;line-height:1.15;border-radius:1.3mm"><div style="font-size:5.5pt;line-height:1.35">เตียง</div><div style="font-size:13pt">${esc(b.bed.replace('เตียง ', ''))}</div></div>` : ''}
+  const rel = kind !== 'pt', nm = String(b.patient || '-').trim(), rn = roomName(b.room), pre = /^(VIP|รวม) /.test(rn) ? (rn.startsWith('VIP') ? 'VIP' : 'ห้องรวม') : 'ห้อง';
+  const no = String(b.room || '-').replace('VIP', '').trim(), bed = hasBed(b) ? b.bed.replace('เตียง ', '') : '';
+  const [code, dn, dx, alg] = rel ? ['REG', 'อาหารปกติ', kind === 'sub' ? 'ผู้ป่วยงดอาหาร · ให้ญาติแทน' : 'สำหรับญาติ', ''] : dietCode(b.diet);
+  const tag = kind === 'sub' ? 'ให้ญาติแทน' : kind === 'rel' ? `ถาดญาติ ${k}/${n}` : 'ถาดผู้ป่วย', nfz = nm.length > 30 ? '9.5pt' : nm.length > 22 ? '11pt' : '12.5pt';
+  const cfz = code.length > 5 ? '9pt' : code.length > 3 ? '11pt' : '14pt', dfz = dn.length > 16 ? '11pt' : '14pt';
+  return `<div style="width:80mm;height:50mm;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;padding:1.6mm 2mm 1.4mm;gap:1mm;font-family:Sarabun,sans-serif;color:#000;background:#fff;break-inside:avoid">
+    <div style="flex:none;display:flex;align-items:stretch;gap:1.6mm;height:11mm">
+      <div style="flex:1;min-width:0;display:flex;align-items:center;gap:1.4mm">
+        <div style="line-height:1.15"><div style="font-size:7pt;font-weight:700">${pre}</div><div style="font-size:${no.length > 4 ? '17pt' : '21pt'};font-weight:800;line-height:1">${esc(no)}</div></div>
+        ${bed ? `<div style="border:.5mm solid #000;border-radius:1.2mm;padding:0 1.4mm;text-align:center;line-height:1.15"><div style="font-size:6pt;font-weight:700">เตียง</div><div style="font-size:13pt;font-weight:800">${esc(bed)}</div></div>` : ''}
+      </div>
+      <div style="flex:none;background:#000;color:#fff;border-radius:1.4mm;padding:.4mm 2.2mm 0;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.3;min-width:22mm">
+        <div style="font-size:12.5pt;font-weight:800">${meal}</div><div style="font-size:7.5pt;font-weight:700">${fd(d)}</div></div>
     </div>
-    <div style="flex:none;display:flex;justify-content:space-between;align-items:center;background:#000;color:#fff;padding:.5mm 2mm .1mm;font-weight:800;line-height:1.5"><span style="font-size:11.5pt">มื้อ${meal} · ${fd(d)}</span><span style="font-size:9pt;border:.35mm solid #fff;border-radius:1mm;padding:0 1.2mm;line-height:1.35">${tag}</span></div>
-    <div style="flex:none;padding:.6mm 2.2mm 0;font-size:${nfz};font-weight:800;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${rel ? 'ญาติของ ' : ''}${esc(nm)}</div>
-    <div style="flex:none;padding:0 2.2mm;font-size:7pt;font-weight:700;line-height:1.3">HN ${esc(maskHN(b.hn))}${kind === 'sub' ? ' · ผู้ป่วยงดอาหาร' : ''}</div>
-    <div style="flex:1;min-height:0;margin:1mm 2.2mm 1.4mm;border:${hot ? '.8mm' : '.35mm'} solid #000;border-radius:1.4mm;display:flex;align-items:center;gap:1.5mm;padding:0 2mm;overflow:hidden">
-      ${hot ? '<span style="flex:none;font-size:13pt;font-weight:800">⚠</span>' : ''}<div style="font-size:${dv.length > 22 ? '11pt' : '14pt'};font-weight:800;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(dv)}</div></div>
+    <div style="flex:none;line-height:1.3;border-top:.3mm solid #000;padding-top:.6mm">
+      <div style="font-size:${nfz};font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${rel ? 'ญาติของ ' : ''}${esc(nm)}</div>
+      <div style="display:flex;justify-content:space-between;font-size:7.5pt;font-weight:700"><span>HN ${esc(maskHN(b.hn))}${b.age ? ` · ${esc(b.age)} ปี` : ''}</span><span style="border:.3mm solid #000;border-radius:.8mm;padding:0 1mm;line-height:1.35">${tag}</span></div>
+    </div>
+    <div style="flex:1;min-height:0;display:flex;align-items:stretch;gap:1.6mm;border:${code === 'REG' ? '.35mm' : '.7mm'} solid #000;border-radius:1.4mm;overflow:hidden">
+      <div style="flex:none;width:16mm;background:${code === 'REG' ? '#fff' : '#000'};color:${code === 'REG' ? '#000' : '#fff'};${code === 'REG' ? 'border-right:.35mm solid #000;' : ''}display:flex;align-items:center;justify-content:center;font-size:${cfz};font-weight:800;line-height:1.1;text-align:center">${esc(code)}</div>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.3;padding-right:1.4mm">
+        <div style="font-size:${dfz};font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(dn)}</div>
+        ${dx ? `<div style="font-size:8pt;font-weight:700;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(dx)}</div>` : ''}</div>
+    </div>
+    ${alg ? `<div style="flex:none;display:flex;align-items:center;gap:1.2mm;height:6.2mm;padding:0 1.6mm;border-radius:1.2mm;color:#fff;background:repeating-linear-gradient(135deg,#000 0 2.2mm,#333 2.2mm 3mm);font-weight:800;line-height:1.3;overflow:hidden">
+      <span style="flex:none;background:#fff;color:#000;border-radius:.8mm;padding:0 1mm;font-size:8pt">⚠ แพ้อาหาร</span><span style="font-size:11pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(alg)}</span></div>`
+    : `<div style="flex:none;display:flex;justify-content:space-between;align-items:center;font-size:7pt;font-weight:700;line-height:1.3"><span>ตรวจชื่อ-นามสกุล + HN ก่อนเสิร์ฟ</span><span>☐ จัด &nbsp;☐ ส่ง</span></div>`}
   </div>`;
 }
 function trayLabels(meal, d, ld = d) {   // d = วันที่ของรายการ · ld = วันที่พิมพ์บนใบ (เช้าก่อน D/C = วันรุ่งขึ้น)   // ใบติดถาดทั้งหมดของมื้อนั้น ตามรายการในรายงานอาหาร (กลุ่มที่เลือกอยู่)

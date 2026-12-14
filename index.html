@@ -3119,8 +3119,34 @@ function ndBoard() {
       <td class="dy"><b>${ndDays(b)}</b><span>วัน</span></td>
       <td class="ft">${b.diet ? `<b>${esc(b.diet === '-' ? 'อาหารพิเศษ' : b.diet)}</b>` : '<span>ปกติ</span>'}</td>
       <td><div class="ws">${b.allergy ? `<span class="alp">${rSvg('pill', '24px', '#fff', 2)}แพ้ยา: ${esc(b.allergy)}</span>` : ''}${R.map(r => `<span class="ri" style="background:${r.c}" title="${esc(r.full)}">${rSvg(r.k, '26px', '#fff')}</span>`).join('')}${!b.allergy && !R.length ? '<span class="nil">–</span>' : ''}</div></td></tr>`; }).join('');
-  const tick = (ND_TK.length ? ND_TK : ND_TIPS).map(t => `<span class="t">${esc(t)}</span>`).join('<span class="tsep">•</span>');   // การเตือนผู้ป่วยดูจากไอคอนในตาราง
+  const tick = (ND_TK.length ? ND_TK : ND_TIPS).map(t => `<span class="t">${esc(t)}</span>`).join('<span class="tsep">•</span>');
+  if (SITE === 'ipd') { const fl = ndFloors(L); return {sum, fl, wide: ND_WIDE, tick, rows: '', pg: '', cp: false}; }   // ผู้ป่วยใน: แยกตามชั้น แสดงทุกคนในหน้าเดียว   // การเตือนผู้ป่วยดูจากไอคอนในตาราง
   return {sum, rows: rows || '<tr><td colspan="5" class="empty">ไม่มีผู้ป่วยในขณะนี้</td></tr>', tick, pg: pages > 1 ? `${Array.from({length: pages}, (_, i) => `<i class="${i === ND_PG ? 'on' : ''}"></i>`).join('')}<span>หน้า ${ND_PG + 1}/${pages}</span><div class="pgb"><b></b></div>` : '', cp};
+}
+// ผู้ป่วยใน: แยกตามชั้น แสดงทุกคนพร้อมกัน · 2 คอลัมน์ แบ่งให้จำนวนแถวใกล้กัน · แถวเตี้ยลงอัตโนมัติเมื่อผู้ป่วยมาก
+let ND_WIDE = false;
+function ndFloors(L) {
+  const G = []; L.forEach(b => { const f = (ROOM_ORD[b.room] || ['รอจัดห้อง'])[0], g = G[G.length - 1]; if (g && g.f === f) g.L.push(b); else G.push({f, L: [b]}); });
+  const it = G.flatMap(g => [{h: g.f, n: g.L.length}, ...g.L.map(b => ({b, f: g.f, n: g.L.length}))]), w = x => x.h ? .6 : 1, tot = it.reduce((a, x) => a + w(x), 0);
+  const split = k => {   // แบ่ง k คอลัมน์ให้จำนวนแถวใกล้กัน · ไม่ทิ้งหัวชั้นไว้ท้ายคอลัมน์ · ชั้นที่ล้นไปคอลัมน์ถัดไปมีหัว (ต่อ)
+    const C = [[]]; let acc = 0;
+    it.forEach(x => { if (C.length < k && C[C.length - 1].length && acc + w(x) / 2 > tot * C.length / k) C.push([]); C[C.length - 1].push(x); acc += w(x); });
+    for (let i = 1; i < C.length; i++) { const P = C[i - 1]; if (P.length && P[P.length - 1].h) C[i].unshift(P.pop()); if (C[i].length && !C[i][0].h) C[i].unshift({h: C[i][0].f, n: C[i][0].n, cont: 1}); }
+    return C;
+  };
+  const fit = C => Math.min(...C.map(c => Math.floor((752 - c.filter(x => x.h).length * 46) / Math.max(1, c.filter(x => !x.h).length)) - 6));   // ความสูงแถวที่ใส่ได้พอดีจอ
+  let C = split(2), rh = fit(C), wide = false; if (rh < 46) { const C3 = split(3), r3 = fit(C3); if (r3 > rh) { C = C3; rh = r3; wide = true; } }   // ผู้ป่วยมากจนแถวเล็กเกินไป = ซ่อนบิลบอร์ดซ้าย ใช้เต็มจอ 3 คอลัมน์
+  rh = Math.max(38, Math.min(70, rh));
+  const k = C.length, ic = Math.max(16, Math.min(26, Math.floor((rh - 12) / 2))), fz = Math.max(17, Math.min(25, Math.round(rh * .38)));
+  const row = b => { const R = riskOf(b), sub = [b.allergy ? `<em class="a">แพ้ยา: ${esc(b.allergy)}</em>` : '', b.diet ? `<em class="d">${esc(b.diet === '-' ? 'อาหารพิเศษ' : b.diet)}</em>` : '', esc(docMask(b.surgeon))].filter(Boolean).join(' · ');
+    const I = (b.allergy ? [`<span class="ri" style="background:#d93025">${rSvg('pill', ic - 6 + 'px', '#fff', 2.2)}</span>`] : []).concat(R.map(r => `<span class="ri" style="background:${r.c}" title="${esc(r.full)}">${rSvg(r.k, ic - 6 + 'px', '#fff')}</span>`));
+    return `<div class="fr${b.allergy ? ' al' : ''}"><div class="frm"><b>${esc(roomLabel(b.room))}</b><span>${hasBed(b) ? esc(b.bed) : ''}${XV.includes(b) ? '<i class="xv">ตาศุภมิตร</i>' : ''}</span></div>
+      <div class="fnm"><b>${b.hideName ? 'ไม่แสดงชื่อ' : esc(maskName(b.patient))}</b>${rh >= 50 ? `<span>${sub}</span>` : ''}</div>
+      <div class="fdy"><b>${ndDays(b)}</b><span>วัน</span></div><div class="fws">${I.join('') || '<span class="nil">–</span>'}</div></div>`; };
+  const col = c => `<div class="fc"><div class="fch"><span style="width:var(--rw)">ห้อง · เตียง</span><span style="flex:1">ผู้ป่วย</span><span style="width:var(--dw);text-align:center">วันนอน</span><span style="width:var(--ww)">แจ้งเตือน</span></div>
+    ${c.map(x => x.h ? `<div class="fh"><b>${esc(x.h)}${x.cont ? ' (ต่อ)' : ''}</b><span>${x.n} ราย</span></div>` : row(x.b)).join('')}</div>`;
+  ND_WIDE = wide;
+  return `<div class="flw" style="--rh:${rh}px;--ic:${ic}px;--fz:${fz}px;--rw:${Math.round(fz * 5.7)}px;--ww:${ic * 4 + 12}px;--dw:58px">${L.length ? C.map(col).join('') : '<div class="empty">ไม่มีผู้ป่วยในขณะนี้</div>'}</div>`;
 }
 function ndHtml() {
   const ipd = SITE === 'ipd', name = ipd ? 'โรงพยาบาลรักษ์สกล · หอผู้ป่วยใน' : 'โรงพยาบาลรักษ์สกล-ศุภมิตร';
@@ -3164,12 +3190,24 @@ tr.al td:first-child{border-left-color:#d93025}
 .tk b{flex:none;background:#d93025;height:100%;display:flex;align-items:center;padding:0 26px;font:800 26px Prompt,sans-serif;gap:10px;z-index:1}
 .tw{flex:1;overflow:hidden;white-space:nowrap}.tr{display:inline-block;padding-left:100%;animation:mq 45s linear infinite}
 .t{font:700 26px Sarabun;color:#fff}.tsep{color:#ffe08a;margin:0 34px;font:800 26px Sarabun}
-@keyframes mq{to{transform:translateX(-100%)}}${kf}</style></head><body><div id="st">
+@keyframes mq{to{transform:translateX(-100%)}}
+.flw{flex:1;min-height:0;display:flex;gap:14px;margin-top:4px;overflow:hidden}.flw .empty{flex:1;display:flex;align-items:center;justify-content:center;height:auto}
+.fc{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.fch{display:flex;gap:8px;padding:0 12px 0 20px;font:700 17px Sarabun;color:#56606a;white-space:nowrap;line-height:1.5}
+.fh{display:flex;align-items:center;gap:10px;height:38px;flex:none;margin-top:2px;padding:0 16px;border-radius:12px;background:var(--d);color:#fff}.fh b{font:800 23px Prompt,sans-serif;line-height:1.4}.fh span{margin-left:auto;font:700 19px Sarabun;opacity:.9}
+.fr{display:flex;align-items:center;gap:8px;height:var(--rh);flex:none;background:#fff;border-radius:12px;border-left:8px solid var(--m);padding:0 12px;box-shadow:0 1px 4px rgba(0,0,0,.05)}.fr.al{border-left-color:#d93025}
+.frm{width:var(--rw);flex:none;min-width:0;line-height:1.3}.frm b{display:block;font:800 var(--fz) Prompt,sans-serif;color:var(--d);white-space:nowrap}.frm span{display:flex;align-items:center;gap:6px;font:700 calc(var(--fz)*.72) Sarabun;color:#5b6570;white-space:nowrap}
+.frm i.xv{font:800 calc(var(--fz)*.6) Sarabun;font-style:normal;color:#fff;background:#6C3CE1;border-radius:5px;padding:0 6px;line-height:1.5}
+.fnm{flex:1;min-width:0;line-height:1.4}.fnm b{display:block;font:700 var(--fz) Sarabun;color:#14202a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fnm span{display:block;font:600 calc(var(--fz)*.7) Sarabun;color:#6b7580;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fnm em{font-style:normal;font-weight:800}.fnm em.a{color:#d93025}.fnm em.d{color:#b45309}
+.fdy{width:var(--dw);flex:none;text-align:center;line-height:1.15}.fdy b{display:block;font:800 calc(var(--fz)*1.1) Prompt,sans-serif;color:var(--d)}.fdy span{font:600 calc(var(--fz)*.6) Sarabun;color:#6b7580}
+#st.wide .bb{display:none}
+.fws{width:var(--ww);flex:none;display:flex;flex-wrap:wrap;gap:4px;align-content:center}.fws .ri{width:var(--ic);height:var(--ic);border-radius:7px}.fws .nil{font-size:var(--fz)}
+${kf}</style></head><body><div id="st" class="${B.wide ? 'wide' : ''}">
 <div class="bb">${slides}<div class="bbf"><img src="${LOGO}" alt="">${name}</div></div>
 <div class="bd"><div class="hd"><div><h1>บอร์ดผู้ป่วย${ipd ? 'ใน' : ''}</h1><small>${ipd ? 'รพ.รักษ์สกล' : 'รพ.รักษ์สกล-ศุภมิตร'} · อัปเดตอัตโนมัติทุก 1 นาที</small></div><div class="ck" id="ck"></div></div>
 <div class="sum" id="sum">${B.sum}</div>
-<table id="tb" class="${B.cp ? 'cp' : ''}"><thead><tr><th>ห้อง · เตียง</th><th>ผู้ป่วย · แพทย์</th><th style="text-align:center">วันนอน</th><th>อาหาร</th><th>แจ้งเตือน</th></tr></thead><tbody id="rows">${B.rows}</tbody></table>
-<div class="pg" id="pg">${B.pg}</div>
+${B.fl != null ? `<div id="fl" style="flex:1;min-height:0;display:flex">${B.fl}</div>` : `<table id="tb" class="${B.cp ? 'cp' : ''}"><thead><tr><th>ห้อง · เตียง</th><th>ผู้ป่วย · แพทย์</th><th style="text-align:center">วันนอน</th><th>อาหาร</th><th>แจ้งเตือน</th></tr></thead><tbody id="rows">${B.rows}</tbody></table>
+<div class="pg" id="pg">${B.pg}</div>`}
 <div class="tk"><b id="tkl">${ndTkl()}</b><div class="tw"><div class="tr" id="tk">${B.tick}</div></div></div></div></div></body></html>`;
 }
 function ndClock(w) {
@@ -3181,8 +3219,10 @@ function ndFit(w) {
   st.style.transform = `translate(${(w.innerWidth - 1920 * s) / 2}px,${(w.innerHeight - 1080 * s) / 2}px) scale(${s})`;
 }
 function ndRender(w) {
-  const d = w.document, B = ndBoard(); if (!d.getElementById('rows')) return;
-  d.getElementById('sum').innerHTML = B.sum; d.getElementById('rows').innerHTML = B.rows; d.getElementById('pg').innerHTML = B.pg; d.getElementById('tb').className = B.cp ? 'cp' : '';
+  const d = w.document, B = ndBoard();
+  if (B.fl != null) { if (!d.getElementById('fl')) return; d.getElementById('sum').innerHTML = B.sum; d.getElementById('fl').innerHTML = B.fl; d.getElementById('st').classList.toggle('wide', !!B.wide); }
+  else { if (!d.getElementById('rows')) return;
+  d.getElementById('sum').innerHTML = B.sum; d.getElementById('rows').innerHTML = B.rows; d.getElementById('pg').innerHTML = B.pg; d.getElementById('tb').className = B.cp ? 'cp' : ''; }
   if (d.getElementById('tk').innerHTML !== B.tick) { d.getElementById('tk').innerHTML = B.tick; d.getElementById('tkl').innerHTML = ndTkl(); ndSpeed(d); }
 }
 async function ndPosters() {   // โปสเตอร์ที่เปิดแสดงอยู่ในระบบบิลบอร์ด (ผู้ดูแลระบบอัปโหลด) → สไลด์ซ้าย

@@ -1843,7 +1843,7 @@ function trayHtml(b, meal, d, kind, k, n) {   // kind: pt = ถาดผู้�
   const [code, dn, dx, alg] = rel ? ['REG', 'อาหารปกติ', kind === 'sub' ? 'ผู้ป่วยงดอาหาร · ให้ญาติแทน' : 'สำหรับญาติ', ''] : dietCode(b.diet);
   const tag = kind === 'sub' ? 'ให้ญาติแทน' : kind === 'rel' ? `ถาดญาติ ${k}/${n}` : 'ถาดผู้ป่วย', nfz = nm.length > 30 ? '9.5pt' : nm.length > 22 ? '11pt' : '12.5pt';
   const cfz = code.length > 5 ? '9pt' : code.length > 3 ? '11pt' : '14pt', dfz = dn.length > 16 ? '11pt' : '14pt';
-  return `<div style="width:80mm;height:50mm;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;padding:1.6mm 2mm 1.4mm;gap:1mm;font-family:Sarabun,sans-serif;color:#000;background:#fff;break-inside:avoid">
+  return `<div style="width:75mm;height:50mm;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;padding:1.6mm 2mm 1.4mm;gap:1mm;font-family:Sarabun,sans-serif;color:#000;background:#fff;break-inside:avoid">
     <div style="flex:none;display:flex;align-items:stretch;gap:1.6mm;height:11mm">
       <div style="flex:1;min-width:0;display:flex;align-items:center;gap:1.4mm">
         <div style="line-height:1.15"><div style="font-size:7pt;font-weight:700">${pre}</div><div style="font-size:${no.length > 4 ? '17pt' : '21pt'};font-weight:800;line-height:1">${esc(no)}</div></div>

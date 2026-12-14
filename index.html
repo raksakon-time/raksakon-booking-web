@@ -611,6 +611,7 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
               <button type="button" role="menuitem" onclick="rmGo('label')"><i data-ic="sign"></i> ป้ายหน้าห้อง</button>
               <button type="button" role="menuitem" onclick="rmGo('food')"><i data-ic="food"></i> รายงานอาหารผู้ป่วย</button>
               <button type="button" role="menuitem" onclick="rmTray()"><i data-ic="print"></i> ใบติดถาดอาหาร 80×50</button>
+              <button type="button" role="menuitem" onclick="rmFood80()"><i data-ic="print"></i> ใบจ่ายอาหาร 80 มม. (แม่บ้าน)</button>
             </div>
           </div>
         </div>
@@ -652,6 +653,7 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
         <div id="rBatch" class="d-flex flex-wrap gap-2"></div>
         <select class="form-select form-select-sm w-auto" id="rGrp" onchange="renderReport()" aria-label="เลือกกลุ่มผู้จ่ายอาหาร" style="display:none"><option value="all">ทั้งหมด</option><option value="nutri">แผนกโภชนาการ (1201–1209, 301–309)</option><option value="out">Out source (201–214)</option></select>
         <button class="btn btn-sm btn-primary" id="rTray" onclick="trayPrint($('rDate').value)" style="display:none" title="พิมพ์ใบติดถาดอาหาร 80×50 มม."><i data-ic="print"></i> ใบติดถาด 80×50</button>
+        <button class="btn btn-sm btn-primary" id="rFood80" onclick="trayPrint($('rDate').value, true)" style="display:none" title="พิมพ์ใบจ่ายอาหารให้แม่บ้าน กระดาษม้วนความร้อน 80 มม."><i data-ic="print"></i> ใบจ่ายอาหาร 80 มม.</button>
         <input type="date" class="form-control w-auto" id="rDate" onchange="renderReport()" aria-label="วันที่รายงาน">
         <button class="btn btn-sm btn-outline-primary" id="rAll" onclick="$('rDate').value='';renderReport()"><i data-ic="list"></i> ดูทั้งหมด</button>
         <select class="form-select form-select-sm w-auto" id="paper" onchange="paper=this.value;setPage(paper)" aria-label="ขนาดกระดาษ"></select>
@@ -1850,27 +1852,32 @@ function trayLabels(meal, d, ld = d) {   // d = วันที่ของร�
 }
 // ใบติดถาด: เมนูรายงาน + ปุ่มในรายงานอาหาร · เลือกวันที่ (และกลุ่ม) แล้วเลือกมื้อ
 // ผู้ป่วยใน: เช้า กลางวัน เย็น วันเดียวกัน · ตาศุภมิตร: กลางวัน เย็น (วันเข้าพัก) และเช้าวันรุ่งขึ้นก่อน D/C
-function trayPrint(d0) {
+function trayPrint(d0, slip) {   // slip = ใบจ่ายอาหารให้แม่บ้าน 80 มม. (1 ใบต่อมื้อ)
   const ipd = SITE === 'ipd', M = ipd ? [['เช้า', 0], ['กลางวัน', 0], ['เย็น', 0]] : [['กลางวัน', 0], ['เย็น', 0], ['เช้า', 1]];
   let dd = d0 || today();
   Swal.fire({
-    title: `${ic('print')} พิมพ์ใบติดถาดอาหาร`, showConfirmButton: false, showCloseButton: true, customClass: {popup: 'rounded-4'},
+    title: `${ic('print')} ${slip ? 'พิมพ์ใบจ่ายอาหาร 80 มม.' : 'พิมพ์ใบติดถาดอาหาร'}`, showConfirmButton: false, showCloseButton: true, customClass: {popup: 'rounded-4'},
     html: `<div class="text-start mb-3"><label class="form-label small fw-semibold mb-1" for="tmDate">${ipd ? 'วันที่จ่ายอาหาร' : 'วันที่เข้าพัก'}</label><input type="date" id="tmDate" class="form-control" value="${dd}">
       ${ipd ? '' : `<label class="form-label small fw-semibold mb-1 mt-2" for="tmGrp">กลุ่ม</label><select id="tmGrp" class="form-select">${Object.entries(FOOD_GRP).map(([k, v]) => `<option value="${k}"${k === foodGrp() ? ' selected' : ''}>${v[0]}</option>`).join('')}</select>`}
       <div class="small text-muted mt-2" id="tmSum"></div></div>
-      <div class="d-grid gap-2">${M.map(([m], i) => `<button type="button" class="btn btn-primary btn-lg" onclick="window.__tm=${i};Swal.close()">มื้อ${m}<small class="d-block fw-normal" id="tmD${i}"></small></button>`).join('')}</div>`,
+      <div class="d-grid gap-2">${M.map(([m], i) => `<button type="button" class="btn btn-primary btn-lg" onclick="window.__tm=${i};Swal.close()">มื้อ${m}<small class="d-block fw-normal" id="tmD${i}"></small></button>`).join('')}${slip ? `<button type="button" class="btn btn-outline-primary" onclick="window.__tm=3;Swal.close()">พิมพ์ครบ 3 มื้อ (3 ใบต่อกัน)</button>` : ''}</div>`,
     willOpen: () => { window.__tm = null; },
     didOpen: pop => {
       const upd = () => {
         dd = pop.querySelector('#tmDate').value || today(); if (!ipd) $('rGrp').value = pop.querySelector('#tmGrp').value;
         const n = foodList(dd).reduce((a, b) => a + trayOf(b), 0);
-        pop.querySelector('#tmSum').textContent = n ? `${n} ถาดต่อมื้อ · ขนาด 80×50 มม. (1 ใบต่อ 1 ถาด)` : 'วันนี้ไม่มีผู้ป่วยที่ต้องจ่ายอาหาร';
+        pop.querySelector('#tmSum').textContent = n ? (slip ? `ผู้ป่วย ${foodList(dd).length} คน · จ่ายมื้อละ ${n} ถาด · กระดาษม้วน 80 มม.` : `${n} ถาดต่อมื้อ · ขนาด 80×50 มม. (1 ใบต่อ 1 ถาด)`) : 'วันนี้ไม่มีผู้ป่วยที่ต้องจ่ายอาหาร';
         M.forEach(([, off], i) => { pop.querySelector('#tmD' + i).textContent = fd(off ? nextDay(dd) : dd) + (off ? ' · ก่อน D/C' : ''); });
       };
       pop.querySelectorAll('#tmDate, #tmGrp').forEach(e => { e.onchange = upd; }); upd();
     },
     didClose: () => {
       const i = window.__tm; window.__tm = null; if (i == null) return;
+      if (slip) {
+        if (!foodList(dd).length) return msg('info', 'ไม่มีรายการอาหาร', 'วันที่เลือกไม่มีผู้ป่วยที่ต้องจ่ายอาหาร');
+        const cut = '<div style="width:80mm;text-align:center;font-size:8pt;line-height:1.4;border-top:.35mm dashed #000;margin:1mm 0 3mm">✂ ตัดตามรอย</div>';
+        return printThermal(`<div>${(i === 3 ? M : [M[i]]).map(([m, off]) => foodSlipHtml(m, dd, off ? nextDay(dd) : dd)).join(cut)}</div>`);
+      }
       const [m, off] = M[i], L = trayLabels(m, dd, off ? nextDay(dd) : dd);
       if (!L.length) return msg('info', 'ไม่มีถาดอาหาร', 'วันที่เลือกไม่มีผู้ป่วยที่ต้องจ่ายอาหาร');
       printArea(L.map(h => `<div class="pbk">${h}</div>`).join(''), '80mm 50mm');
@@ -1878,6 +1885,41 @@ function trayPrint(d0) {
   });
 }
 function rmTray() { toggleRMenu(false); trayPrint(today()); }
+function rmFood80() { toggleRMenu(false); trayPrint(today(), true); }
+// ---------- ใบจ่ายอาหารให้แม่บ้าน · กระดาษม้วนความร้อน 80 มม. (ยาวตามจำนวนผู้ป่วย) ----------
+function foodSlipHtml(meal, d, ld = d) {   // d = วันที่ของรายการ · ld = วันที่พิมพ์บนใบ (เช้าก่อน D/C = วันรุ่งขึ้น)
+  const L = foodList(d), tg = (t, inv) => `<span style="${inv ? 'background:#000;color:#fff' : 'border:.3mm solid #000'};padding:.2mm 1.2mm;border-radius:.6mm;-webkit-box-decoration-break:clone;box-decoration-break:clone">${t}</span>`;
+  const now = new Date(), at = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`, g = foodGrp();
+  let fl = null, tray = 0, rel = 0, npo = 0, sp = 0;
+  const rows = L.map(b => {
+    const r = trayRel(b), no = isNpo(b) && !r.sub, n = trayOf(b), dt = String(b.diet || '').trim(), hot = !!dt && !isNpo(b) && !/^อาหารให้ญาติ/.test(dt);
+    const f = (ROOM_ORD[b.room] || ['-'])[0], h = f !== fl ? `<div style="margin:2mm 0 .6mm;font-size:10pt;font-weight:800;line-height:1.45;border-bottom:.3mm solid #000">${esc(f)}</div>` : ''; fl = f;
+    tray += n; rel += r.add; if (no) npo++; if (hot) sp++;
+    const rn = roomName(b.room), pre = /^(VIP|รวม) /.test(rn) ? rn.split(' ')[0] : '', no2 = String(b.room || '-').replace('VIP', '').trim();
+    const bd = hasBed(b) ? b.bed : b.bed === SOLO ? 'เหมาห้อง' : '';
+    const tags = [no ? tg('งดอาหาร · ไม่ต้องจ่าย', 1) : hot ? tg('★ ' + esc(dt === '-' ? 'อาหารพิเศษ' : dt), 1) : '', [r.sub ? tg('ให้ญาติแทน') : '', r.add ? tg(`+ญาติ ${r.add} ที่`) : ''].filter(Boolean).join(' ')].filter(Boolean).join('<br>');   // อาหารพิเศษ/งดอาหาร บรรทัดแรก · ญาติ บรรทัดถัดไป
+    return h + `<div style="display:flex;gap:1.8mm;align-items:flex-start;padding:1.1mm 0;border-bottom:.2mm dotted #000;break-inside:avoid">
+      ${n ? '<span style="flex:none;width:5.2mm;height:5.2mm;margin-top:.6mm;border:.45mm solid #000;border-radius:.8mm"></span>' : '<span style="flex:none;width:5.2mm;text-align:center;font-size:12pt;font-weight:800;line-height:1.3">–</span>'}
+      <div style="flex:none;width:15mm;font-size:${no2.length > 4 ? '11pt' : '13pt'};font-weight:800;line-height:1.3">${pre ? `<div style="font-size:8pt;line-height:1.25">${pre === 'รวม' ? 'ห้องรวม' : 'VIP'}</div>` : ''}${esc(no2)}${bd ? `<div style="font-size:8.5pt;font-weight:600;line-height:1.3">${esc(bd)}</div>` : ''}</div>
+      <div style="flex:1;min-width:0;line-height:1.4"><div style="font-size:10.5pt;font-weight:700;overflow-wrap:anywhere${no ? ';text-decoration:line-through' : ''}">${esc(String(b.patient || '-').trim())}</div>${tags ? `<div style="font-size:9.5pt;font-weight:700;line-height:1.9;margin-top:.3mm">${tags}</div>` : ''}</div>
+      <div style="flex:none;width:7mm;text-align:right;font-size:12pt;font-weight:800;line-height:1.3">${n || ''}</div></div>`;
+  }).join('');
+  return `<div style="width:80mm;padding:3mm 4mm 4mm;box-sizing:border-box;font-family:Sarabun,sans-serif;color:#000;background:#fff">
+    <div style="text-align:center;font-size:10pt;line-height:1.4">${SITE === 'ipd' ? 'ผู้ป่วยใน ' : ''}${HOSP()}</div>
+    <div style="text-align:center;font-size:14.5pt;font-weight:800;line-height:1.45">ใบจ่ายอาหารผู้ป่วย</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;background:#000;color:#fff;padding:.6mm 2.2mm .3mm;margin-top:1mm;border-radius:1mm;line-height:1.5"><b style="font-size:13.5pt">มื้อ${meal}</b><b style="font-size:11pt">${fd(ld)}${ld !== d ? ' · ก่อน D/C' : ''}</b></div>
+    <div style="display:flex;justify-content:space-between;gap:2mm;font-size:9.5pt;line-height:1.5;margin-top:.8mm"><span>${SITE === 'ipd' ? 'ผู้ป่วยในทั้งหมด' : 'กลุ่ม: ' + esc(g === 'all' ? 'ทั้งหมด' : FOOD_GRP[g][0])}</span><span style="flex:none">พิมพ์ ${at}</span></div>
+    <div style="border-top:.35mm solid #000;margin:1.6mm 0"></div>
+    <div style="display:flex;font-size:8.5pt;font-weight:700;line-height:1.4"><span style="width:7mm">จ่าย</span><span style="width:16.8mm">ห้อง</span><span style="flex:1">ชื่อผู้ป่วย · อาหารพิเศษ</span><span>ถาด</span></div>
+    ${rows}
+    <div style="border:.4mm solid #000;border-radius:1mm;margin-top:2.2mm;padding:1mm 2mm;line-height:1.5;break-inside:avoid">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:10.5pt">รวมจ่ายมื้อนี้</span><b style="font-size:17pt">${tray} ถาด</b></div>
+      <div style="font-size:9pt">ผู้ป่วย ${L.length} คน${rel ? ` · ญาติ ${rel} ที่` : ''}${npo ? ` · งดอาหาร ${npo}` : ''} · อาหารพิเศษ ${sp} ราย</div></div>
+    <div style="display:flex;gap:3mm;margin-top:3mm;font-size:9.5pt;text-align:center;line-height:1.45;break-inside:avoid">
+      <div style="flex:1"><div style="border-bottom:.3mm dotted #000;height:8mm"></div>ผู้จ่ายอาหาร</div>
+      <div style="flex:1"><div style="border-bottom:.3mm dotted #000;height:8mm"></div>เวลาจ่ายเสร็จ</div></div>
+  </div>`;
+}
 const REPORTS = {
   report: {t:'รายงานสถานะห้องพักผู้ป่วยประจำวัน', h:['ชั้น','ห้อง','เตียง','HN / ชื่อ-นามสกุล (อายุ)','สิทธิ์','แพทย์เจ้าของไข้','สถานะ'], rows: d => FLOORS.flatMap(([fl, rs]) => rs.flatMap(r => {
     if (LOCKED.includes(r)) return [[fl, r, '-', '<i class="text-muted">ผู้ป่วยทั่วไป (Admit)</i>', '-', '-', pill('ไม่ว่าง', '#6c757d')]];
@@ -1919,7 +1961,7 @@ function renderReport() {
   const R0 = REPORTS[cur]; if (!R0) return; const d = $('rDate').value, hide = cur === 'cancel' && role === 'records', n = hide ? 7 : 99;
   const R = {...R0, h: R0.h.slice(0, n), rows: x => R0.rows(x).map(r => r.slice(0, n)), foot: hide ? null : R0.foot};   // เวชระเบียน: ซ่อนช่องทาง/ยอดเงิน/ปุ่มใบรับคืนเงิน
   $('rGrp').style.display = cur === 'food' ? '' : 'none';
-  $('rTray').style.display = cur === 'food' ? '' : 'none';   // พิมพ์ใบติดถาด
+  $('rTray').style.display = $('rFood80').style.display = cur === 'food' ? '' : 'none';   // พิมพ์ใบติดถาด / ใบจ่ายอาหาร 80 มม.
   $('rTitle').textContent = R.t; $('rDateTxt').textContent = R.all && !d ? 'ทั้งหมด' : fd(d); $('rAll').style.display = R.all ? '' : 'none'; $('paper').value = paper;
   $('rHead').innerHTML = `<tr>${R.h.map(h => `<th>${h}</th>`).join('')}</tr>`;
   const rows = R.rows(d); $('rBody').innerHTML = rows.length ? rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${R.h.length}" class="text-center text-muted py-4">ไม่มีข้อมูลในวันที่เลือก</td></tr>`;

@@ -612,6 +612,7 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
               <button type="button" role="menuitem" onclick="rmGo('food')"><i data-ic="food"></i> รายงานอาหารผู้ป่วย</button>
               <button type="button" role="menuitem" onclick="rmTray()"><i data-ic="print"></i> ใบติดถาดอาหาร 80×50</button>
               <button type="button" role="menuitem" onclick="rmFood80()"><i data-ic="print"></i> ใบจ่ายอาหาร 80 มม. (แม่บ้าน)</button>
+              <button type="button" role="menuitem" onclick="qzSetup()"><i data-ic="print"></i> ตั้งค่าเครื่องพิมพ์ (เครื่องนี้)</button>
             </div>
           </div>
         </div>
@@ -2982,7 +2983,13 @@ function payQrHtml(amount, size = '200px') {   // QR มาตรฐานสี
   } catch (e) { console.warn('payQR', e); }
   return `<img src="${QR}" style="width:${size};height:${size};object-fit:contain;flex:none">`;
 }
-function printArea(html, size) { $('pa').innerHTML = html; document.body.classList.add('pa'); setPage(size, false); setTimeout(() => window.print(), 100); }
+function printArea(html, size) {
+  const m = /^(\d+)mm (\d+)mm$/.exec(size);   // ป้าย 80×50 / 40×20 → เครื่องพิมพ์ป้าย (ถ้าเปิดพิมพ์ตรง)
+  if (m && QZC.on) { const d = document.createElement('div'); d.innerHTML = html; const P = [...d.children].filter(e => e.classList.contains('pbk'));
+    return qzTry('plb', P.length ? P.map(e => e.innerHTML) : [html], +m[1], +m[2]).then(ok => { if (!ok) printAreaDlg(html, size); }); }
+  printAreaDlg(html, size);
+}
+function printAreaDlg(html, size) { $('pa').innerHTML = html; document.body.classList.add('pa'); setPage(size, false); setTimeout(() => window.print(), 100); }
 function roomName(r) {
   const c = String(r || '').replace('VIP', '').trim();
   return ['1201','1209','301','309'].includes(c) ? 'VIP ' + c : WARD_ROOMS.includes(c) ? 'รวม ' + c : (/^(20[1-9]|120[2-8]|30[2-8])$/.test(c) ? 'พิเศษ ' + c : r || '-');
@@ -3528,11 +3535,115 @@ function thermalSlipHtml(F) {
     + foot('เอกสารนี้เป็นเพียงหลักฐานการชำระเงิน<br>ใบเสร็จรับเงินโรงพยาบาลออกให้<br>ในวันที่ผู้ป่วยออกจากโรงพยาบาล'));
 }
 // พิมพ์ความยาวตามข้อมูล: วัดความสูงจริงของใบ แล้วตั้งขนาดกระดาษ 80 มม. × ความสูงนั้น (เครื่องตัดกระดาษพอดี ไม่เปลืองม้วน)
+// ---------- พิมพ์ตรงเข้าเครื่องพิมพ์ผ่าน QZ Tray (ไม่ต้องกดเลือกเครื่อง) · ตั้งค่าแยกแต่ละเครื่องคอม ----------
+// ใบจอง/ใบจ่ายอาหาร 80 มม. → p80 · ใบติดหน้าอก/ใบติดถาด/สติกเกอร์ข้อมือ → plb · เอกสาร A4/A5 ยังเปิดหน้าต่างพิมพ์ตามเดิม
+// วาดเอกสารเป็นภาพ 203 dpi ด้วยเบราว์เซอร์เอง (ฟอนต์ Sarabun ฝังในภาพ) แล้วส่งให้ QZ Tray · ลายเซ็นใช้กุญแจจากเซิร์ฟเวอร์ (เฉพาะผู้ที่เข้าสู่ระบบ)
+const QZ_DEF = {on: false, p80: 'Xprinter XP-80', plb: 'Xprinter XP-365B'};
+let QZC = (() => { try { return {...QZ_DEF, ...JSON.parse(localStorage.getItem('rk_qz') || '{}')}; } catch (e) { return {...QZ_DEF}; } })();
+const qzSave = () => { try { localStorage.setItem('rk_qz', JSON.stringify(QZC)); } catch (e) { console.warn(e); } };
+const LOGO_DATA = 'data:image/png;base64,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';
+let QZ_LIB = null, QZ_SEC = null, QZ_CON = null, QZ_FONT = null;
+function qzLib() {
+  return QZ_LIB || (QZ_LIB = new Promise((ok, ko) => {
+    if (window.qz) return ok(window.qz);
+    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qz-tray@2.2.5/qz-tray.js';
+    s.onload = () => ok(window.qz); s.onerror = () => { QZ_LIB = null; ko(new Error('โหลดไลบรารี QZ Tray ไม่ได้')); }; document.head.appendChild(s);
+  }));
+}
+async function qzReady() {
+  const qz = await qzLib();
+  if (!QZ_SEC) QZ_SEC = gasRead('qzKeys').then(async k => {
+    const der = Uint8Array.from(atob(String(k.key).replace(/-----[^-]+-----|\s/g, '')), c => c.charCodeAt(0));
+    return {cert: k.cert, ck: await crypto.subtle.importKey('pkcs8', der, {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-512'}, false, ['sign'])};
+  }).catch(e => { QZ_SEC = null; throw e; });
+  const S = await QZ_SEC;
+  qz.security.setCertificatePromise(ok => ok(S.cert));
+  qz.security.setSignatureAlgorithm('SHA512');
+  qz.security.setSignaturePromise(toSign => (ok, ko) => crypto.subtle.sign('RSASSA-PKCS1-v1_5', S.ck, new TextEncoder().encode(toSign)).then(sig => ok(qzB64(sig))).catch(ko));
+  if (!qz.websocket.isActive()) await (QZ_CON || (QZ_CON = qz.websocket.connect({retries: 1, delay: 1}).finally(() => { QZ_CON = null; })));
+  return qz;
+}
+const qzB64 = buf => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+function qzFonts() {   // ฟอนต์ Sarabun (ไทย + อังกฤษ) ฝังเป็น data URL · โหลดครั้งเดียวต่อการเปิดหน้า
+  return QZ_FONT || (QZ_FONT = (async () => {
+    const css = await (await fetch('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=block')).text();
+    const F = (css.match(/@font-face\s*{[^}]*}/g) || []).filter(f => /U\+0E01|U\+0000-00FF/i.test(f));
+    return (await Promise.all(F.map(async f => { const u = (/url\(([^)]+)\)/.exec(f) || [])[1]; if (!u) return '';
+      return f.replace(/url\([^)]+\)/, `url(data:font/woff2;base64,${qzB64(await (await fetch(u)).arrayBuffer())})`); }))).join('');
+  })().catch(e => { console.warn(e); QZ_FONT = null; return ''; }));
+}
+async function qzInline(box) {   // ภาพในเอกสารต้องเป็น data URL ก่อนวาด
+  await Promise.all([...box.querySelectorAll('img')].map(async im => {
+    const s = im.getAttribute('src') || ''; if (/^data:/.test(s)) return;
+    if (s === LOGO) return im.setAttribute('src', LOGO_DATA);
+    try { const b = await (await fetch(s)).blob(); im.setAttribute('src', await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(b); })); }
+    catch (e) { im.remove(); }
+  }));
+}
+async function qzRaster(html, wmm, hmm) {   // เอกสาร HTML → ภาพ PNG ขนาดเท่าหน้ากระดาษ ที่ 203 dpi
+  const css = await qzFonts(), box = document.createElement('div'); box.innerHTML = html; await qzInline(box);
+  box.setAttribute('style', `width:${wmm}mm;height:${hmm}mm;overflow:hidden;background:#fff;color:#000;font-family:Sarabun,sans-serif`);
+  const st = document.createElement('style'); st.textContent = css; box.prepend(st);
+  const px = 96 / 25.4, W = Math.ceil(wmm * px), H = Math.ceil(hmm * px), k = 203 / 96, cw = Math.round(W * k), ch = Math.round(H * k);
+  const svg = `<svg xmlns="${'http' + '://www.w3.org/2000/svg'}" width="${cw}" height="${ch}"><foreignObject x="0" y="0" width="${W}" height="${H}" transform="scale(${k})">${new XMLSerializer().serializeToString(box)}</foreignObject></svg>`;
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch); x.drawImage(img, 0, 0, cw, ch);
+  return c.toDataURL('image/png').split(',')[1];
+}
+async function qzSend(printer, pages, wmm, hmm) {
+  const qz = await qzReady(), imgs = [];
+  for (const h of pages) imgs.push(await qzRaster(h, wmm, hmm));
+  await qz.print(qz.configs.create(printer, {size: {width: wmm, height: hmm}, units: 'mm', margins: 0, scaleContent: true, colorType: 'blackwhite', jobName: `รักษ์สกล ${wmm}x${hmm} มม.`}),
+    imgs.map(data => ({type: 'pixel', format: 'image', flavor: 'base64', data})));
+}
+async function qzTry(kind, pages, wmm, hmm) {   // true = ส่งพิมพ์ตรงแล้ว · false = ใช้หน้าต่างพิมพ์ตามเดิม
+  if (!QZC.on) return false;
+  const name = QZC[kind] || QZ_DEF[kind];
+  try { await qzSend(name, pages, wmm, hmm); toast(`ส่งพิมพ์ที่ ${name} แล้ว`); return true; }
+  catch (e) { console.warn(e); await msg('warning', 'พิมพ์ตรงไม่สำเร็จ', `${e.message || e} · ระบบจะเปิดหน้าต่างพิมพ์ให้เลือกเครื่องแทน`); return false; }
+}
+function qzTestHtml(kind, name) {
+  const now = new Date(), t = `${fd(today())} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
+  return kind === 'p80'
+    ? `<div style="width:80mm;padding:3mm 4mm;box-sizing:border-box;text-align:center;line-height:1.5"><img src="${LOGO}" style="width:12mm;height:12mm;border-radius:2mm;filter:grayscale(1) contrast(1.6)"><div style="font-size:15pt;font-weight:800">ทดสอบพิมพ์ 80 มม.</div><div style="font-size:11pt;font-weight:700">${esc(name)}</div><div style="font-size:10pt">${t}</div><div style="border:.4mm solid #000;margin-top:2mm;padding:1mm;font-size:9pt">ขอบซ้าย-ขวาของกรอบนี้ต้องไม่ขาด</div></div>`
+    : `<div style="width:75mm;height:50mm;box-sizing:border-box;border:.5mm solid #000;border-radius:2mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.5"><div style="font-size:16pt;font-weight:800">ทดสอบป้าย 80×50</div><div style="font-size:11pt;font-weight:700">${esc(name)}</div><div style="font-size:10pt">${t}</div><div style="font-size:8pt">กรอบต้องเห็นครบทั้ง 4 ด้าน</div></div>`;
+}
+function qzSetup() {
+  toggleRMenu(false);
+  const inp = (id, v) => `<input id="${id}" class="form-control" list="qzList" value="${esc(v)}" autocomplete="off">`;
+  Swal.fire({title: `${ic('print')} ตั้งค่าเครื่องพิมพ์ (เฉพาะเครื่องนี้)`, width: 640, showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ปิด', confirmButtonColor: '#6C3CE1', customClass: {popup: 'rounded-4'},
+    html: `<div class="text-start">
+      <div class="form-check form-switch mb-1"><input class="form-check-input" type="checkbox" role="switch" id="qzOn" ${QZC.on ? 'checked' : ''}><label class="form-check-label fw-semibold" for="qzOn">พิมพ์ตรงเข้าเครื่องพิมพ์ ไม่ต้องกดเลือกเครื่อง (ผ่าน QZ Tray)</label></div>
+      <div class="small mb-3" id="qzSt" style="color:#5f6368">กำลังตรวจหา QZ Tray…</div>
+      <label class="form-label small fw-semibold mb-1" for="qzP80">ใบจอง 80 มม. · ใบจ่ายอาหาร 80 มม.</label>
+      <div class="input-group mb-3">${inp('qzP80', QZC.p80)}<button type="button" class="btn btn-outline-primary" id="qzT80">ทดสอบ</button></div>
+      <label class="form-label small fw-semibold mb-1" for="qzPlb">ใบติดหน้าอก · ใบติดถาด · สติกเกอร์ข้อมือ</label>
+      <div class="input-group">${inp('qzPlb', QZC.plb)}<button type="button" class="btn btn-outline-primary" id="qzTlb">ทดสอบ</button></div>
+      <datalist id="qzList"></datalist>
+      <div class="small text-muted mt-3">ป้ายหน้าห้อง A5 และรายงาน A4 ยังเปิดหน้าต่างพิมพ์ตามปกติ · ถ้า QZ Tray ไม่ทำงาน ระบบจะเปิดหน้าต่างพิมพ์ให้เลือกเครื่องแทน</div></div>`,
+    didOpen: pop => {
+      const st = pop.querySelector('#qzSt'), v = id => pop.querySelector(id).value.trim();
+      const say = (t, ok) => { st.textContent = t; st.style.color = ok ? '#137333' : '#c5221f'; };
+      qzReady().then(qz => qz.printers.find()).then(L => {
+        pop.querySelector('#qzList').innerHTML = L.map(n => `<option value="${esc(n)}">`).join('');
+        const miss = [v('#qzP80'), v('#qzPlb')].filter(n => !L.includes(n));
+        say(`เชื่อมต่อ QZ Tray แล้ว · พบเครื่องพิมพ์ ${L.length} เครื่อง` + (miss.length ? ` · ไม่พบชื่อ: ${miss.join(', ')} (เลือกจากรายการในช่อง)` : ''), !miss.length);
+      }).catch(e => say(`ยังเชื่อมต่อ QZ Tray ไม่ได้: ${e.message || e} · ตรวจว่าติดตั้งและเปิดโปรแกรม QZ Tray แล้ว`, false));
+      const test = async (kind, id) => { const n = v(id); say(`กำลังส่งทดสอบไปที่ ${n}…`, true);
+        try { await qzSend(n, [qzTestHtml(kind, n)], 80, kind === 'p80' ? 45 : 50); say(`ส่งทดสอบไปที่ ${n} แล้ว`, true); } catch (e) { say(`ทดสอบไม่สำเร็จ: ${e.message || e}`, false); } };
+      pop.querySelector('#qzT80').onclick = () => test('p80', '#qzP80');
+      pop.querySelector('#qzTlb').onclick = () => test('plb', '#qzPlb');
+    },
+    preConfirm: () => { QZC = {on: $('qzOn').checked, p80: $('qzP80').value.trim() || QZ_DEF.p80, plb: $('qzPlb').value.trim() || QZ_DEF.plb}; qzSave(); }
+  }).then(r => { if (r.isConfirmed) toast(QZC.on ? 'เปิดพิมพ์ตรงแล้ว (เฉพาะเครื่องนี้)' : 'ปิดพิมพ์ตรงแล้ว (ใช้หน้าต่างพิมพ์ตามเดิม)'); });
+}
 async function printThermal(html) {
   const probe = document.createElement('div'); probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:80mm;visibility:hidden'; probe.innerHTML = html;
   document.body.appendChild(probe);
   await Promise.all([...probe.querySelectorAll('img')].map(im => im.decode ? im.decode().catch(() => {}) : 0));   // รอภาพโฆษณาโหลดก่อนวัดความยาว
   const mm = Math.ceil(probe.firstElementChild.getBoundingClientRect().height * 25.4 / 96) + 2; probe.remove();
+  if (await qzTry('p80', [html], 80, mm)) return;   // พิมพ์ตรงเข้าเครื่อง 80 มม.
   $('pa').innerHTML = html; document.body.classList.add('pa');
   $('pg').textContent = `@page{size:80mm ${mm}mm;margin:0}`;
   setTimeout(() => window.print(), 150);

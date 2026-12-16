@@ -610,7 +610,7 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
               <button type="button" role="menuitem" onclick="rmGo('cancel')"><i data-ic="cancel"></i> ยกเลิกผ่าตัด</button>
               <button type="button" role="menuitem" onclick="rmGo('label')"><i data-ic="sign"></i> ป้ายหน้าห้อง</button>
               <button type="button" role="menuitem" onclick="rmGo('food')"><i data-ic="food"></i> รายงานอาหารผู้ป่วย</button>
-              <button type="button" role="menuitem" onclick="rmTray()"><i data-ic="print"></i> ใบติดถาดอาหาร 80×50</button>
+              <button type="button" role="menuitem" onclick="rmTray()"><i data-ic="print"></i> ใบติดถาดอาหาร (ม้วน 80 มม.)</button>
               <button type="button" role="menuitem" onclick="rmFood80()"><i data-ic="print"></i> ใบจ่ายอาหาร 80 มม. (แม่บ้าน)</button>
               <button type="button" role="menuitem" onclick="qzSetup()"><i data-ic="print"></i> ตั้งค่าเครื่องพิมพ์ (เครื่องนี้)</button>
             </div>
@@ -653,7 +653,7 @@ tr.qrow.edf>td{background:#F3F0FC!important}tr.qrow.edf>td:first-child{box-shado
       <div class="d-flex flex-wrap align-items-center gap-2">
         <div id="rBatch" class="d-flex flex-wrap gap-2"></div>
         <select class="form-select form-select-sm w-auto" id="rGrp" onchange="renderReport()" aria-label="เลือกกลุ่มผู้จ่ายอาหาร" style="display:none"><option value="all">ทั้งหมด</option><option value="nutri">แผนกโภชนาการ (1201–1209, 301–309)</option><option value="out">Out source (201–214)</option></select>
-        <button class="btn btn-sm btn-primary" id="rTray" onclick="trayPrint($('rDate').value)" style="display:none" title="พิมพ์ใบติดถาดอาหาร 80×50 มม."><i data-ic="print"></i> ใบติดถาด 80×50</button>
+        <button class="btn btn-sm btn-primary" id="rTray" onclick="trayPrint($('rDate').value)" style="display:none" title="พิมพ์ใบติดถาดอาหาร กระดาษม้วน 80 มม. ตัดอัตโนมัติทุกใบ"><i data-ic="print"></i> ใบติดถาด</button>
         <button class="btn btn-sm btn-primary" id="rFood80" onclick="trayPrint($('rDate').value, true)" style="display:none" title="พิมพ์ใบจ่ายอาหารให้แม่บ้าน กระดาษม้วนความร้อน 80 มม."><i data-ic="print"></i> ใบจ่ายอาหาร 80 มม.</button>
         <input type="date" class="form-control w-auto" id="rDate" onchange="renderReport()" aria-label="วันที่รายงาน">
         <button class="btn btn-sm btn-outline-primary" id="rAll" onclick="$('rDate').value='';renderReport()"><i data-ic="list"></i> ดูทั้งหมด</button>
@@ -1824,7 +1824,7 @@ async function relTick(el) {
 const trayRel = b => SITE === 'ipd' ? relOf(b) : {sub: false, add: relMeals(b)};   // ตาศุภมิตร: ญาติจากตัวเลือก "อาหารให้ญาติ"
 const trayOf = b => { const r = trayRel(b); return (r.sub || !isNpo(b) ? 1 : 0) + r.add; };
 
-// ===== ใบติดถาดอาหาร 80×50 มม. (เท่าใบติดหน้าอก · ขาว-ดำ สำหรับเครื่องพิมพ์ความร้อน) =====
+// ===== ใบติดถาดอาหาร 72×50 มม. บนกระดาษม้วนความร้อน 80 มม. (เครื่อง XP-80 · ตัดอัตโนมัติทุกใบ) =====
 const MEALS_IPD = [['เช้า', 'morning'], ['กลางวัน', 'noon'], ['เย็น', 'evening']];
 // ใบติดถาดอาหาร 80×50 มม. แบบโรงพยาบาลเอกชน: ยืนยันตัว 2 อย่าง (ชื่อ-นามสกุล + HN) · รหัสอาหาร · แถบแพ้อาหาร · ช่องตรวจก่อนเสิร์ฟ
 function dietCode(dt) {   // [รหัส, ชื่ออาหาร, รายละเอียด, แพ้อาหาร]
@@ -1844,7 +1844,7 @@ function trayHtml(b, meal, d, kind, k, n) {   // kind: pt = ถาดผู้�
   const [code, dn, dx, alg] = rel ? ['REG', 'อาหารปกติ', kind === 'sub' ? 'ผู้ป่วยงดอาหาร · ให้ญาติแทน' : 'สำหรับญาติ', ''] : dietCode(b.diet);
   const tag = kind === 'sub' ? 'ให้ญาติแทน' : kind === 'rel' ? `ถาดญาติ ${k}/${n}` : 'ถาดผู้ป่วย', nfz = nm.length > 30 ? '9.5pt' : nm.length > 22 ? '11pt' : '12.5pt';
   const cfz = code.length > 5 ? '9pt' : code.length > 3 ? '11pt' : '14pt', dfz = dn.length > 16 ? '11pt' : '14pt';
-  return `<div style="width:75mm;height:50mm;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;padding:1.6mm 2mm 1.4mm;gap:1mm;font-family:Sarabun,sans-serif;color:#000;background:#fff;break-inside:avoid">
+  return `<div style="width:72mm;height:50mm;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;padding:1.6mm 2mm 1.4mm;gap:1mm;font-family:Sarabun,sans-serif;color:#000;background:#fff;break-inside:avoid">
     <div style="flex:none;display:flex;align-items:stretch;gap:1.6mm;height:11mm">
       <div style="flex:1;min-width:0;display:flex;align-items:center;gap:1.4mm">
         <div style="line-height:1.15"><div style="font-size:7pt;font-weight:700">${pre}</div><div style="font-size:${no.length > 4 ? '17pt' : '21pt'};font-weight:800;line-height:1">${esc(no)}</div></div>
@@ -1891,7 +1891,7 @@ function trayPrint(d0, slip) {   // slip = ใบจ่ายอาหารใ�
       const upd = () => {
         dd = pop.querySelector('#tmDate').value || today(); if (!ipd) $('rGrp').value = pop.querySelector('#tmGrp').value;
         const n = foodList(dd).reduce((a, b) => a + trayOf(b), 0);
-        pop.querySelector('#tmSum').textContent = n ? (slip ? `ผู้ป่วย ${foodList(dd).length} คน · จ่ายมื้อละ ${n} ถาด · กระดาษม้วน 80 มม.` : `${n} ถาดต่อมื้อ · ขนาด 80×50 มม. (1 ใบต่อ 1 ถาด)`) : 'วันนี้ไม่มีผู้ป่วยที่ต้องจ่ายอาหาร';
+        pop.querySelector('#tmSum').textContent = n ? (slip ? `ผู้ป่วย ${foodList(dd).length} คน · จ่ายมื้อละ ${n} ถาด · กระดาษม้วน 80 มม.` : `${n} ถาดต่อมื้อ · กระดาษม้วน 80 มม. ตัดอัตโนมัติทุกใบ (1 ใบต่อ 1 ถาด)`) : 'วันนี้ไม่มีผู้ป่วยที่ต้องจ่ายอาหาร';
         M.forEach(([, off], i) => { pop.querySelector('#tmD' + i).textContent = fd(off ? nextDay(dd) : dd) + (off ? ' · ก่อน D/C' : ''); });
       };
       pop.querySelectorAll('#tmDate, #tmGrp').forEach(e => { e.onchange = upd; }); upd();
@@ -1905,12 +1905,20 @@ function trayPrint(d0, slip) {   // slip = ใบจ่ายอาหารใ�
       }
       const [m, off] = M[i], L = trayLabels(m, dd, off ? nextDay(dd) : dd);
       if (!L.length) return msg('info', 'ไม่มีถาดอาหาร', 'วันที่เลือกไม่มีผู้ป่วยที่ต้องจ่ายอาหาร');
-      printArea(L.map(h => `<div class="pbk">${h}</div>`).join(''), '80mm 50mm');
+      trayThermal(L);
     }
   });
 }
 function rmTray() { toggleRMenu(false); trayPrint(today()); }
 function rmFood80() { toggleRMenu(false); trayPrint(today(), true); }
+// ใบติดถาด → เครื่องพิมพ์ความร้อน 80 มม. · พิมพ์ตรง (QZ Tray) ส่ง 1 ใบต่อ 1 งานพิมพ์ = เครื่องตัดกระดาษทุกใบแน่นอน
+// ไม่ได้เปิดพิมพ์ตรง: เปิดหน้าต่างพิมพ์ 1 ใบต่อ 1 หน้า (ตั้งไดรเวอร์ XP-80 ให้ตัดทุกหน้า)
+const TRAY_PH = 54;   // ความยาวกระดาษต่อใบ (มม.) = ป้าย 50 + ขอบบน-ล่าง
+async function trayThermal(L) {
+  const P = L.map(h => `<div style="width:80mm;height:${TRAY_PH}mm;box-sizing:border-box;padding:2mm 0;display:flex;justify-content:center;background:#fff;overflow:hidden">${h}</div>`);
+  if (await qzTry('p80', P, 80, TRAY_PH, true)) return;
+  printAreaDlg(P.map(h => `<div class="pbk">${h}</div>`).join(''), `80mm ${TRAY_PH}mm`);
+}
 // ---------- ใบจ่ายอาหารให้แม่บ้าน · กระดาษม้วนความร้อน 80 มม. (ยาวตามจำนวนผู้ป่วย) ----------
 function foodSlipHtml(meal, d, ld = d) {   // d = วันที่ของรายการ · ld = วันที่พิมพ์บนใบ (เช้าก่อน D/C = วันรุ่งขึ้น)
   const L = foodList(d), tg = (t, inv) => `<span style="${inv ? 'background:#000;color:#fff' : 'border:.3mm solid #000'};padding:.2mm 1.2mm;border-radius:.6mm;-webkit-box-decoration-break:clone;box-decoration-break:clone">${t}</span>`;
@@ -3536,7 +3544,7 @@ function thermalSlipHtml(F) {
 }
 // พิมพ์ความยาวตามข้อมูล: วัดความสูงจริงของใบ แล้วตั้งขนาดกระดาษ 80 มม. × ความสูงนั้น (เครื่องตัดกระดาษพอดี ไม่เปลืองม้วน)
 // ---------- พิมพ์ตรงเข้าเครื่องพิมพ์ผ่าน QZ Tray (ไม่ต้องกดเลือกเครื่อง) · ตั้งค่าแยกแต่ละเครื่องคอม ----------
-// ใบจอง/ใบจ่ายอาหาร 80 มม. → p80 · ใบติดหน้าอก/ใบติดถาด/สติกเกอร์ข้อมือ → plb · เอกสาร A4/A5 ยังเปิดหน้าต่างพิมพ์ตามเดิม
+// ใบจอง/ใบจ่ายอาหาร/ใบติดถาด 80 มม. → p80 · ใบติดหน้าอก/สติกเกอร์ข้อมือ → plb · เอกสาร A4/A5 ยังเปิดหน้าต่างพิมพ์ตามเดิม
 // วาดเอกสารเป็นภาพ 203 dpi ด้วยเบราว์เซอร์เอง (ฟอนต์ Sarabun ฝังในภาพ) แล้วส่งให้ QZ Tray · ลายเซ็นใช้กุญแจจากเซิร์ฟเวอร์ (เฉพาะผู้ที่เข้าสู่ระบบ)
 const QZ_DEF = {on: false, p80: 'Xprinter XP-80', plb: 'Xprinter XP-365B'};
 let QZC = (() => { try { return {...QZ_DEF, ...JSON.parse(localStorage.getItem('rk_qz') || '{}')}; } catch (e) { return {...QZ_DEF}; } })();
@@ -3591,16 +3599,21 @@ async function qzRaster(html, wmm, hmm) {   // เอกสาร HTML → ภ�
   x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch); x.drawImage(img, 0, 0, cw, ch);
   return c.toDataURL('image/png').split(',')[1];
 }
-async function qzSend(printer, pages, wmm, hmm) {
+async function qzSend(printer, pages, wmm, hmm, each) {   // each = ส่งทีละหน้าเป็นคนละงานพิมพ์ (เครื่องตัดกระดาษทุกใบ)
   const qz = await qzReady(), imgs = [];
   for (const h of pages) imgs.push(await qzRaster(h, wmm, hmm));
+  if (each) {
+    for (let i = 0; i < imgs.length; i++) await qz.print(qz.configs.create(printer, {size: {width: wmm, height: hmm}, units: 'mm', margins: 0, scaleContent: true, colorType: 'blackwhite', jobName: `รักษ์สกล ใบติดถาด ${i + 1}/${imgs.length}`}),
+      [{type: 'pixel', format: 'image', flavor: 'base64', data: imgs[i]}]);
+    return;
+  }
   await qz.print(qz.configs.create(printer, {size: {width: wmm, height: hmm}, units: 'mm', margins: 0, scaleContent: true, colorType: 'blackwhite', jobName: `รักษ์สกล ${wmm}x${hmm} มม.`}),
     imgs.map(data => ({type: 'pixel', format: 'image', flavor: 'base64', data})));
 }
-async function qzTry(kind, pages, wmm, hmm) {   // true = ส่งพิมพ์ตรงแล้ว · false = ใช้หน้าต่างพิมพ์ตามเดิม
+async function qzTry(kind, pages, wmm, hmm, each) {   // true = ส่งพิมพ์ตรงแล้ว · false = ใช้หน้าต่างพิมพ์ตามเดิม
   if (!QZC.on) return false;
   const name = QZC[kind] || QZ_DEF[kind];
-  try { await qzSend(name, pages, wmm, hmm); toast(`ส่งพิมพ์ที่ ${name} แล้ว`); return true; }
+  try { await qzSend(name, pages, wmm, hmm, each); toast(each && pages.length > 1 ? `ส่งพิมพ์ ${pages.length} ใบที่ ${name} แล้ว (ตัดกระดาษทุกใบ)` : `ส่งพิมพ์ที่ ${name} แล้ว`); return true; }
   catch (e) { console.warn(e); await msg('warning', 'พิมพ์ตรงไม่สำเร็จ', `${e.message || e} · ระบบจะเปิดหน้าต่างพิมพ์ให้เลือกเครื่องแทน`); return false; }
 }
 function qzTestHtml(kind, name) {
@@ -3616,9 +3629,9 @@ function qzSetup() {
     html: `<div class="text-start">
       <div class="form-check form-switch mb-1"><input class="form-check-input" type="checkbox" role="switch" id="qzOn" ${QZC.on ? 'checked' : ''}><label class="form-check-label fw-semibold" for="qzOn">พิมพ์ตรงเข้าเครื่องพิมพ์ ไม่ต้องกดเลือกเครื่อง (ผ่าน QZ Tray)</label></div>
       <div class="small mb-3" id="qzSt" style="color:#5f6368">กำลังตรวจหา QZ Tray…</div>
-      <label class="form-label small fw-semibold mb-1" for="qzP80">ใบจอง 80 มม. · ใบจ่ายอาหาร 80 มม.</label>
+      <label class="form-label small fw-semibold mb-1" for="qzP80">ใบจอง · ใบจ่ายอาหาร · ใบติดถาด (กระดาษม้วน 80 มม.)</label>
       <div class="input-group mb-3">${inp('qzP80', QZC.p80)}<button type="button" class="btn btn-outline-primary" id="qzT80">ทดสอบ</button></div>
-      <label class="form-label small fw-semibold mb-1" for="qzPlb">ใบติดหน้าอก · ใบติดถาด · สติกเกอร์ข้อมือ</label>
+      <label class="form-label small fw-semibold mb-1" for="qzPlb">ใบติดหน้าอก · สติกเกอร์ข้อมือ</label>
       <div class="input-group">${inp('qzPlb', QZC.plb)}<button type="button" class="btn btn-outline-primary" id="qzTlb">ทดสอบ</button></div>
       <datalist id="qzList"></datalist>
       <div class="small text-muted mt-3">ป้ายหน้าห้อง A5 และรายงาน A4 ยังเปิดหน้าต่างพิมพ์ตามปกติ · ถ้า QZ Tray ไม่ทำงาน ระบบจะเปิดหน้าต่างพิมพ์ให้เลือกเครื่องแทน</div></div>`,
